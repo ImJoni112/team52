@@ -2476,7 +2476,7 @@ window.UT_WAGON_IMAGE = "";
       }).then(check);
     },
     test: function () { return callFn({ action: 'test' }); },
-    /* בהתנתקות: מנתקים את המכשיר מהמשתמש בשרת, אבל שומרים את ההרשאה בטלפון */
+    /* ניתוק המכשיר מההתראות (לא בשימוש בהתנתקות רגילה) */
     unsubscribe: function () {
       if (!push.supported()) return Promise.resolve();
       return navigator.serviceWorker.getRegistration().then(function (reg) {
@@ -2547,9 +2547,9 @@ window.UT_WAGON_IMAGE = "";
         reloadUsers: function () { return store.loadUsers().then(function () { store.emit('users'); }); },
         changePassword: function (pw) { return sb.auth.updateUser({ password: pw }).then(function (res) { if (res.error) throw fail(res.error); }); },
         signOut: function () {
-          /* מכשיר שמתנתק מפסיק לקבל התראות של המשתמש הזה */
-          push.unsubscribe().catch(function () {}).then(function () { return sb.auth.signOut(); })
-            .then(function () { location.hash = ''; location.reload(); });
+          /* הטלפון נשאר מקושר למשתמש האחרון שהתחבר בו, כדי שימשיך לקבל התראות גם אם התנתק בטעות.
+             כשמשתמש אחר מתחבר באותו טלפון, הקישור עובר אליו */
+          sb.auth.signOut().then(function () { location.hash = ''; location.reload(); });
         },
         push: push,
         admin: {
