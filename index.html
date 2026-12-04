@@ -1188,12 +1188,14 @@ window.UT_WAGON_IMAGE = "";
           'data-fk':'range-'+value,onclick:()=>{rosterRange=value; render();}},label);
       }
       return h('div.ut-roster',
-        h('section.ut-section',h('div.ut-roster-heading',h('div',h('h2.ut-section-title','שיבוץ יומי'),h('p',D.formatLong(selected))),
+        /* שיבוץ יומי - רק למנהל, כי שם משבצים */
+        canEdit && h('section.ut-section',h('div.ut-roster-heading',h('div',h('h2.ut-section-title','שיבוץ יומי'),h('p',D.formatLong(selected))),
           h('div.ut-roster-tools',h('label.ut-label','תאריך ',h('input.ut-input',{type:'date',value:selected,
             'data-fk':'roster-date',onchange:e=>choose(e.target.value)})),
             h('button.ut-btn',{type:'button',onclick:()=>choose(today)},'היום'))),
           h('div.ut-roster-editors',editors),
-          h('p.ut-sub',{role:'status'},readError?'טעינת השיבוצים נכשלה. בדוק את החיבור לאינטרנט.':rosterMessage || (canEdit ? '' : 'רק מנהל יכול לשבץ למשמרות.'))),
+          h('p.ut-sub',{role:'status'},readError?'טעינת השיבוצים נכשלה. בדוק את החיבור לאינטרנט.':rosterMessage)),
+        !canEdit && readError && h('p.ut-error',{role:'alert'},'טעינת השיבוצים נכשלה. בדוק את החיבור לאינטרנט.'),
         h('section.ut-section',h('div.ut-roster-heading',
           h('div',h('h2.ut-section-title',monthly?'שיבוץ חודשי':'שיבוץ שבועי'),h('p',rangeLabel)),
           h('div.ut-roster-tools',
