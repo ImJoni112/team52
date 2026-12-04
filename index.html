@@ -719,6 +719,7 @@ window.UT_WAGON_IMAGE = "";
     var rosterDate = D.todayKey(tz,nowFn());
     var rosterPrefix = 'unit52-shift-roster-v1:';
     var rosterDrafts = new Map();
+    var rosterRange = 'week';
     var rosterMessage = '';
     var store = options.store;
     var me = options.me;
@@ -765,7 +766,7 @@ window.UT_WAGON_IMAGE = "";
     function pageFromLocation() {
       var h = root.location.hash;
       if (h === '#users' && isAdmin()) return 'users';
-      if (h === '#roster' && isAdmin()) return 'roster';
+      if (h === '#roster') return 'roster';
       return h === '#alerts' ? 'alerts' : 'tasks';
     }
     /* בעמוד המשימות יש שתי תצוגות: כל המשימות, או המשימות האישיות שלי */
@@ -1009,7 +1010,7 @@ window.UT_WAGON_IMAGE = "";
             pageLink('tasks', 'משימות', 'note'),
             pageLink('personal', 'משימות אישיות', 'check'),
             pageLink('alerts', 'התראות', 'bell'),
-            isAdmin() && pageLink('roster', 'סידור משמרות', 'calendar'),
+            pageLink('roster', 'סידור משמרות', 'calendar'),
             isAdmin() && pageLink('users', 'משתמשים', 'user')),
           state.page !== 'roster' && state.page !== 'users' && h('button.ut-btn.ut-btn-primary.ut-new',
             { type: 'button', 'data-fk': 'new', onclick: alertsPage ? openNewAlert : openNew },
@@ -1138,12 +1139,17 @@ window.UT_WAGON_IMAGE = "";
       function editor([shift,label,hours]) {
         const key = rosterPrefix + selected + ':' + shift;
         const saved = load(key);
+        const heading = h('span.ut-label','משמרת '+label,' ',h('small',{dir:'ltr'},hours));
+        if (!canEdit) {
+          /* משתמש רגיל רואה את השיבוץ בלבד */
+          return h('div.ut-roster-card',heading,
+            saved ? h('p',{style:'white-space:pre-line;font-weight:600'},saved) : h('p.ut-roster-empty','עדיין לא שובצו.'));
+        }
         const value = rosterDrafts.has(key) ? rosterDrafts.get(key) : saved;
-        const input = h('textarea.ut-input',{id:uid+'-roster-'+shift,rows:3,value,placeholder:canEdit?'שם בכל שורה':'עדיין לא שובצו',
-          readonly:!canEdit,'data-fk':'roster-'+shift,oninput:e=>{rosterDrafts.set(key,e.target.value);}});
+        const input = h('textarea.ut-input',{id:uid+'-roster-'+shift,rows:3,value,placeholder:'שם בכל שורה',
+          'data-fk':'roster-'+shift,oninput:e=>{rosterDrafts.set(key,e.target.value);}});
         return h('form.ut-roster-card',{onsubmit:e=>{
           e.preventDefault();
-          if (!canEdit) return;
           const names = [...new Set(input.value.split(/[\n,]+/).map(n=>n.trim()).filter(Boolean))].join('\n');
           rosterMessage = 'שומר…'; render();
           store.rosterSet(key.slice(rosterPrefix.length), names).then(()=>{
@@ -1152,25 +1158,48 @@ window.UT_WAGON_IMAGE = "";
             render();
           },err=>{rosterMessage = 'השמירה נכשלה. השמות שהקלדת עדיין בשדה. '+err.message; render();});
         }},h('label.ut-label',{for:input.id},'משמרת '+label,' ',h('small',{dir:'ltr'},hours)),input,
-          canEdit && h('button.ut-btn',{type:'submit','data-fk':'save-'+shift},'שמור שיבוץ '+label));
+          h('button.ut-btn',{type:'submit','data-fk':'save-'+shift},'שמור שיבוץ '+label));
       }
-      const days = Array.from({length:7},(_,i)=>D.addDays(first,i));
       const editors = shifts.map(editor);
+      /* טבלה שבועית או חודשית - לכולם */
+      const monthly = rosterRange === 'month';
+      let days, rangeLabel, step, prevLabel, nextLabel;
+      if (monthly) {
+        const startKey = selected.slice(0,8) + '01';
+        const p = D.parseKey(startKey);
+        const count = new Date(Date.UTC(p.y, p.m, 0)).getUTCDate();
+        days = Array.from({length:count},(_,i)=>D.addDays(startKey,i));
+        rangeLabel = new Intl.DateTimeFormat('he-IL',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(p.y,p.m-1,15)));
+        step = dir => { const q = new Date(Date.UTC(p.y, p.m - 1 + dir, 1)); return D.addDays(q.toISOString().slice(0,10), Math.min(+selected.slice(8), new Date(Date.UTC(q.getUTCFullYear(), q.getUTCMonth()+1, 0)).getUTCDate()) - 1); };
+        prevLabel = 'חודש קודם'; nextLabel = 'חודש הבא';
+      } else {
+        days = Array.from({length:7},(_,i)=>D.addDays(first,i));
+        rangeLabel = new Intl.DateTimeFormat('he-IL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).formatRange(new Date(first),new Date(days[6]));
+        step = dir => D.addDays(selected, 7*dir);
+        prevLabel = 'שבוע קודם'; nextLabel = 'שבוע הבא';
+      }
+      const today = D.todayKey(tz,nowFn());
       const rows = days.map(key=>h('tr',{class:key===selected?'ut-roster-selected':null},
         h('th',{scope:'row'},h('button.ut-btn.ut-btn-link',{type:'button',onclick:()=>choose(key),
-          'aria-pressed':String(key===selected)},D.formatWeekday(key), h('small',{dir:'ltr'},key.slice(8)+'/'+key.slice(5,7)))),
+          'aria-pressed':String(key===selected)},D.formatWeekday(key)+(key===today?' (היום)':''), h('small',{dir:'ltr'},key.slice(8)+'/'+key.slice(5,7)))),
         shifts.map(([shift])=>{const names=load(rosterPrefix+key+':'+shift); return h('td',{class:names?null:'ut-roster-empty'},names || '—');})));
+      function rangeBtn(value,label){
+        return h('button.ut-btn'+(rosterRange===value?'.ut-btn-primary':''),{type:'button','aria-pressed':String(rosterRange===value),
+          'data-fk':'range-'+value,onclick:()=>{rosterRange=value; render();}},label);
+      }
       return h('div.ut-roster',
         h('section.ut-section',h('div.ut-roster-heading',h('div',h('h2.ut-section-title','שיבוץ יומי'),h('p',D.formatLong(selected))),
           h('div.ut-roster-tools',h('label.ut-label','תאריך ',h('input.ut-input',{type:'date',value:selected,
             'data-fk':'roster-date',onchange:e=>choose(e.target.value)})),
-            h('button.ut-btn',{type:'button',onclick:()=>choose(D.todayKey(tz,nowFn()))},'היום'))),
+            h('button.ut-btn',{type:'button',onclick:()=>choose(today)},'היום'))),
           h('div.ut-roster-editors',editors),
-          h('p.ut-sub',{role:'status'},readError?'טעינת השיבוצים נכשלה. בדוק את החיבור לאינטרנט.':rosterMessage || (canEdit ? '' : 'רק מנהל יכול לערוך את סידור המשמרות.'))),
+          h('p.ut-sub',{role:'status'},readError?'טעינת השיבוצים נכשלה. בדוק את החיבור לאינטרנט.':rosterMessage || (canEdit ? '' : 'רק מנהל יכול לשבץ למשמרות.'))),
         h('section.ut-section',h('div.ut-roster-heading',
-          h('div',h('h2.ut-section-title','שיבוץ שבועי'),h('p',new Intl.DateTimeFormat('he-IL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).formatRange(new Date(first),new Date(days[6])))),
-          h('div.ut-roster-tools',h('button.ut-btn.ut-btn-icon',{type:'button','aria-label':'שבוע קודם',title:'שבוע קודם',onclick:()=>choose(D.addDays(selected,-7))},UT.icon('prev')),
-            h('button.ut-btn.ut-btn-icon',{type:'button','aria-label':'שבוע הבא',title:'שבוע הבא',onclick:()=>choose(D.addDays(selected,7))},UT.icon('next')))),
+          h('div',h('h2.ut-section-title',monthly?'שיבוץ חודשי':'שיבוץ שבועי'),h('p',rangeLabel)),
+          h('div.ut-roster-tools',
+            h('div.ut-pages',{role:'group','aria-label':'תצוגת טבלה'},rangeBtn('week','שבועי'),rangeBtn('month','חודשי')),
+            h('button.ut-btn.ut-btn-icon',{type:'button','aria-label':prevLabel,title:prevLabel,onclick:()=>choose(step(-1))},UT.icon('prev')),
+            h('button.ut-btn.ut-btn-icon',{type:'button','aria-label':nextLabel,title:nextLabel,onclick:()=>choose(step(1))},UT.icon('next')))),
           h('table.ut-roster-table',{'aria-label':'שיבוץ משמרות לפי יום'},h('thead',h('tr',
             ['יום','משמרת בוקר','משמרת ערב'].map(label=>h('th',{scope:'col'},label)))),h('tbody',rows))));
     }
