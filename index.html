@@ -1,0 +1,2383 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>.ut-report {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;border-inline-start:3px solid #cb2029;padding-inline-start:1rem;}</style><style>.ut-shift-clock{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;border-inline-start:4px solid #cb2029;font-variant-numeric:tabular-nums}</style><style>
+.ut-roster { display:grid; gap:1.5rem; padding-block:1.25rem; }
+.ut-roster .ut-section { margin:0; padding:clamp(.875rem,3vw,1.75rem); background:#141619; border:1px solid var(--ut-line); border-radius:16px; min-width:0; }
+.ut-roster-heading,.ut-roster-tools,.ut-roster-tools label { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
+.ut-roster-heading { justify-content:space-between; gap:1rem; margin-bottom:1.1rem; }
+.ut-roster-heading .ut-section-title { font-size:1.3rem; line-height:1.25; margin:0; }
+.ut-roster-heading p { margin:.3rem 0 0; color:var(--ut-muted); font-size:.925rem; }
+.ut-roster-tools .ut-input { width:auto; min-width:0; }
+.ut-roster-editors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.875rem; }
+.ut-roster-card { display:grid; gap:.75rem; min-width:0; padding:1rem; background:var(--ut-surface); border-radius:10px; }
+.ut-roster-card .ut-label { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin:0; }
+.ut-roster-card small,.ut-roster-table small { font-size:.875rem; font-weight:400; color:var(--ut-muted); font-variant-numeric:tabular-nums; }
+.ut-roster-card .ut-input { width:100%; resize:vertical; min-height:4rem; border-color:var(--ut-line); }
+.ut-roster-card button { justify-self:end; }
+.ut-roster [role=status]:empty { display:none; }
+.ut-roster-table { width:100%; table-layout:fixed; border-collapse:collapse; }
+.ut-roster-table th,.ut-roster-table td { text-align:start; padding:.65rem .8rem; vertical-align:middle; overflow-wrap:anywhere; }
+.ut-roster-table td { white-space:pre-line; line-height:1.55; }
+.ut-roster-table thead { background:var(--ut-surface-2); color:var(--ut-muted); font-size:.9rem; }
+.ut-roster-table thead th:first-child { border-start-start-radius:8px; }
+.ut-roster-table thead th:last-child { border-start-end-radius:8px; }
+.ut-roster-table tbody tr+tr { border-top:1px solid var(--ut-line); }
+.ut-roster-selected { background:#29191c; }
+.ut-roster-selected th { box-shadow:inset -3px 0 var(--ut-red); }
+.ut-roster-table .ut-btn { display:flex; align-items:baseline; flex-wrap:wrap; gap:.35rem; border:0; padding:0; min-height:2.75rem; align-content:center; text-align:start; text-decoration:none; }
+.ut-roster-table .ut-btn:hover { text-decoration:underline; }
+.ut-roster-table .ut-roster-empty { color:var(--ut-muted); }
+@media(max-width:600px) {
+ .ut-roster-editors { grid-template-columns:1fr; }
+ .ut-roster { gap:1rem; }
+ .ut-roster-heading { gap:.65rem; }
+ .ut-pages { flex-wrap:wrap; }
+ .ut-page-link { padding-inline:.4rem; }
+ .ut-roster-table th,.ut-roster-table td { padding:.45rem; }
+ .ut-roster-table .ut-btn { flex-direction:column; gap:0; justify-content:center; }
+}
+</style></head><body>
+<title>משימות תחנות 52</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#07080a">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="תחנות 52">
+<style>
+/* מסך התחברות, חשבון ומשתמשים */
+.ut-login { max-width: 420px; margin: 8vh auto 0; }
+.ut-login .ut-head { margin-bottom: 20px; }
+.ut-login-form { background: var(--ut-surface); border: 1px solid var(--ut-line); border-radius: 12px; padding: 20px; }
+.ut-account { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--ut-muted); font-size: 14px; }
+.ut-account strong { color: var(--ut-ink); }
+.ut-admin-badge { background: var(--ut-red-btn); color: #fff; border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; }
+.ut-mine { background: var(--ut-red-btn); color: #fff; }
+.ut-people { display: flex; flex-wrap: wrap; gap: 8px; }
+.ut-person { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--ut-line); background: var(--ut-surface-2); color: var(--ut-ink); font-weight: 600; cursor: pointer; }
+.ut-person[aria-pressed="true"] { border-color: var(--ut-red); background: var(--ut-red-soft); }
+.ut-users-table { width: 100%; border-collapse: collapse; }
+.ut-users-table th, .ut-users-table td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--ut-line); vertical-align: middle; }
+.ut-users-table th { color: var(--ut-muted); font-size: 13px; font-weight: 600; }
+.ut-users-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ut-users-actions .ut-btn { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+.ut-check { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.ut-check input { width: 20px; height: 20px; }
+@media (max-width: 720px) {
+  .ut-users-table thead { display: none; }
+  .ut-users-table tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--ut-line); }
+  .ut-users-table td { border: 0; padding: 4px 0; }
+}
+</style>
+<style>
+:root { color-scheme: dark; }
+body {
+  background: #0b0c0e; margin: 0;
+  padding-block: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  font-size: 15px;
+}
+.pv-banner { background: #262a31; color: #f3f4f6; border: 1px solid #566070; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+.ut-app { padding-inline: 0; }
+/* משימות תחנות 52 - עיצוב אדום ושחור (מבצעי). הכל תחת .ut-app כדי לא להתנגש בעיצוב של עמוד SharePoint.
+   עקרונות: רקע שחור-פחם, טקסט לבן, אדום רק לפעולה ראשית ולדחיפות (שעה, תזכורת קרובה),
+   ירוק רק ל"בוצע" וענבר רק ל"לא בוצע", כדי שכל צבע יסמן דבר אחד. כל סטטוס מופיע גם בטקסט. */
+.ut-app {
+  --ut-bg: #111316;
+  --ut-surface: #1b1e23;
+  --ut-surface-2: #262a31;
+  --ut-field: #0e1012;
+  --ut-line: #343a44;
+  --ut-line-strong: #566070;
+  --ut-ink: #f3f4f6;
+  --ut-head: #ffffff;
+  --ut-muted: #aab2be;
+  --ut-red: #e5484d;          /* אדום לטקסט ולמסגרות על רקע כהה */
+  --ut-red-btn: #c8161d;      /* אדום לרקע כפתור (טקסט לבן עליו) */
+  --ut-red-btn-hover: #a90f16;
+  --ut-red-soft: #3a1417;
+  --ut-red-text: #ff9a9d;
+  --ut-green: #4cc083;
+  --ut-green-btn: #23794c;
+  --ut-green-btn-hover: #1c6340;
+  --ut-green-soft: #15261d;
+  --ut-green-line: #2d6446;
+  --ut-amber: #f2b94b;
+  --ut-amber-soft: #352709;
+  --ut-amber-text: #ffe1a1;
+  --ut-focus: #ffffff;
+  --ut-radius: 8px;
+  color-scheme: dark;
+  box-sizing: border-box;
+  direction: rtl;
+  text-align: right;
+  background: var(--ut-bg);
+  color: var(--ut-ink);
+  font-family: "Segoe UI", Tahoma, Arial, "Noto Sans Hebrew", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 16px;
+  max-width: 980px;
+  margin: 0 auto;
+  min-height: 320px;
+  border-radius: 12px;
+}
+.ut-app *, .ut-app *::before, .ut-app *::after { box-sizing: border-box; }
+.ut-app h1, .ut-app h2, .ut-app h3, .ut-app h4, .ut-app p, .ut-app ul { margin: 0; padding: 0; }
+.ut-app ul { list-style: none; }
+.ut-app :where(button, input, textarea) { font: inherit; color: inherit; }
+
+.ut-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* כותרת: פס שחור עם קו אדום */
+.ut-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: -16px -16px 16px; padding: 14px 16px;
+  background: #07080a; border-bottom: 3px solid var(--ut-red-btn); border-radius: 12px 12px 0 0;
+}
+.ut-head-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ut-head-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ut-pages { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid #6b2428; border-radius: 12px; background: #111316; }
+.ut-page-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; padding: 5px 12px; border-radius: var(--ut-radius);
+  color: var(--ut-ink); text-decoration: none; font-weight: 700;
+}
+.ut-page-link:hover { background: var(--ut-red-soft); }
+.ut-page-link[aria-current="page"] { background: var(--ut-red-btn); color: #fff; }
+.ut-page-link .ut-icon { width: 16px; height: 16px; }
+.ut-head-logo {
+  display: block; flex: none;
+  width: 68px; height: 68px; padding: 7px;
+  object-fit: contain; background: #fff;
+  border: 1px solid #ea7d80; border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(229, 72, 77, .18);
+}
+.ut-title { color: var(--ut-head); font-size: 26px; font-weight: 800; line-height: 1.2; }
+.ut-sub { color: var(--ut-muted); font-size: 14px; }
+
+/* כפתורים */
+.ut-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 6px 14px;
+  background: var(--ut-surface-2); border: 1px solid var(--ut-line-strong); border-radius: var(--ut-radius);
+  color: var(--ut-ink); font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.ut-btn:hover:not(:disabled) { background: #323843; border-color: #7d8798; }
+.ut-btn:disabled { opacity: .5; cursor: default; }
+.ut-btn-primary { background: var(--ut-red-btn); border-color: var(--ut-red-btn); color: #fff; }
+.ut-btn-primary:hover:not(:disabled) { background: var(--ut-red-btn-hover); border-color: var(--ut-red-btn-hover); }
+.ut-btn-done { background: var(--ut-green-btn); border-color: var(--ut-green-btn); color: #fff; }
+.ut-btn-done:hover:not(:disabled) { background: var(--ut-green-btn-hover); border-color: var(--ut-green-btn-hover); }
+.ut-btn-icon { width: 40px; padding: 0; }
+.ut-btn-link { min-height: 32px; padding: 2px 8px; background: transparent; border-color: transparent; text-decoration: underline; color: inherit; }
+.ut-btn-link:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: transparent; }
+.ut-app :focus-visible { outline: 3px solid var(--ut-focus); outline-offset: 2px; }
+
+/* ניווט יומי */
+.ut-daynav {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--ut-surface); border: 1px solid var(--ut-line); border-radius: var(--ut-radius);
+  padding: 10px 12px; margin-bottom: 12px;
+}
+.ut-daylabel { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.ut-daytitle { color: var(--ut-head); font-size: 20px; font-weight: 700; }
+.ut-today-badge { background: var(--ut-red-btn); color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 700; }
+.ut-daytools { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; }
+
+/* טפסים */
+.ut-input {
+  width: 100%; min-height: 40px; padding: 7px 10px;
+  background: var(--ut-field); border: 1px solid var(--ut-line-strong); border-radius: var(--ut-radius); color: var(--ut-ink);
+}
+.ut-input::placeholder { color: #838c9a; opacity: 1; }
+.ut-input[aria-invalid="true"] { border-color: var(--ut-red); }
+.ut-datepick { width: auto; min-width: 150px; }
+.ut-textarea { resize: vertical; min-height: 76px; }
+.ut-label { display: block; margin-bottom: 4px; font-weight: 600; color: var(--ut-head); }
+.ut-field { margin-bottom: 14px; }
+.ut-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ut-error { color: var(--ut-red-text); font-size: 14px; margin-top: 4px; }
+
+/* סיכום */
+.ut-summary { margin-bottom: 14px; }
+.ut-summary-text { color: var(--ut-head); font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.ut-progress { height: 8px; background: var(--ut-surface-2); border-radius: 999px; overflow: hidden; }
+.ut-progress-fill { display: block; height: 100%; background: var(--ut-green); border-radius: 999px; transition: width .25s ease; }
+
+/* אזורים */
+.ut-section { margin-bottom: 16px; }
+.ut-section-title { display: flex; align-items: center; gap: 8px; color: var(--ut-head); font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.ut-count { background: var(--ut-surface-2); border: 1px solid var(--ut-line); border-radius: 999px; padding: 0 9px; font-size: 13px; font-weight: 600; min-width: 24px; text-align: center; }
+.ut-done > summary { cursor: pointer; list-style: none; padding: 8px 0; margin-bottom: 0; }
+.ut-done > summary::-webkit-details-marker { display: none; }
+.ut-done > summary::before { content: "◂"; display: inline-block; width: 14px; transition: transform .15s ease; color: var(--ut-muted); }
+.ut-done[open] > summary::before { transform: rotate(-90deg); }
+.ut-done[open] > summary { margin-bottom: 8px; }
+.ut-empty { color: var(--ut-muted); padding: 14px; background: var(--ut-surface); border: 1px dashed var(--ut-line-strong); border-radius: var(--ut-radius); }
+.ut-alert-intro { color: var(--ut-muted); }
+.ut-app .ut-alert-list { margin-top: 14px; }
+.ut-alert-list .ut-task { border-inline-start: 3px solid var(--ut-red-btn); }
+.ut-state { color: var(--ut-muted); padding: 28px 12px; text-align: center; }
+.ut-state-error { color: var(--ut-red-text); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+/* משימה */
+.ut-list { display: flex; flex-direction: column; gap: 8px; }
+.ut-task {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  background: var(--ut-surface); border: 1px solid var(--ut-line); border-radius: var(--ut-radius);
+  padding: 12px 14px;
+}
+.ut-task-done { background: var(--ut-green-soft); border-color: var(--ut-green-line); }
+.ut-task-notdone { border-color: var(--ut-amber); }
+.ut-task.is-busy { opacity: .7; }
+.ut-task-body { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 12px; }
+.ut-task-text { flex: 1 1 auto; min-width: 0; }
+.ut-task-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ut-task-title { font-size: 16px; font-weight: 700; color: var(--ut-head); overflow-wrap: anywhere; }
+.ut-task-desc { margin-top: 4px; color: var(--ut-muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+.ut-task-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: 0 0 auto; }
+
+/* סטטוס: תמיד טקסט וצבע ביחד */
+.ut-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 700; border: 1px solid transparent; }
+.ut-chip .ut-icon { width: 14px; height: 14px; }
+.ut-chip-pending { background: var(--ut-surface-2); color: var(--ut-ink); border-color: var(--ut-line-strong); }
+.ut-chip-done { background: var(--ut-green-btn); color: #fff; }
+.ut-chip-notdone { background: var(--ut-amber-soft); color: var(--ut-amber-text); border-color: var(--ut-amber); }
+
+.ut-note { margin-top: 8px; padding: 8px 10px; background: var(--ut-bg); border: 1px solid var(--ut-line); border-radius: 6px; }
+.ut-note-label { display: block; font-size: 12px; font-weight: 700; color: var(--ut-muted); }
+.ut-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ut-note-editor { margin-top: 8px; }
+.ut-note-editor .ut-row { margin-top: 8px; }
+
+/* שעה ותאריך בכרטיס משימה: השעה באדום כי היא הדחופה */
+.ut-task-when { margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--ut-muted); font-size: 14px; }
+.ut-when-time { color: var(--ut-red-text); font-weight: 700; background: var(--ut-red-soft); border: 1px solid #6b2428; border-radius: 6px; padding: 0 8px; }
+.ut-task-done .ut-when-time { color: var(--ut-muted); background: transparent; border-color: var(--ut-line-strong); }
+.ut-assignees { margin-top: 2px; color: var(--ut-ink); font-size: 14px; overflow-wrap: anywhere; }
+.ut-doneinfo { margin-top: 6px; color: var(--ut-green); font-weight: 700; font-size: 14px; }
+
+/* תפריט פעולות */
+.ut-menu-wrap { position: relative; }
+.ut-menu {
+  position: absolute; inset-inline-start: 0; top: calc(100% + 4px); z-index: 20; min-width: 170px;
+  background: var(--ut-surface-2); border: 1px solid var(--ut-line-strong); border-radius: var(--ut-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .6); padding: 4px;
+}
+.ut-menuitem { display: block; width: 100%; min-height: 40px; padding: 8px 12px; background: none; border: 0; border-radius: 6px; text-align: right; cursor: pointer; color: var(--ut-ink); }
+.ut-menuitem:hover { background: #3a404b; }
+
+/* חלון הוספה / עריכה */
+.ut-overlay {
+  position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, .72);
+  display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
+}
+.ut-dialog { width: 100%; max-width: 480px; background: var(--ut-surface); border: 1px solid var(--ut-line-strong); border-top: 4px solid var(--ut-red-btn); border-radius: 12px; padding: 20px; box-shadow: 0 12px 40px rgba(0,0,0,.7); margin: auto; }
+.ut-dialog-wide { max-width: 600px; }
+.ut-dialog-title { color: var(--ut-head); font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.ut-dialog-sub { color: var(--ut-muted); margin: -8px 0 12px; overflow-wrap: anywhere; }
+.ut-dialog .ut-notice { margin-bottom: 12px; }
+.ut-dialog-actions { margin-top: 6px; }
+.ut-fieldrow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ut-fieldrow > .ut-field { min-width: 0; }
+.ut-clear-time { margin-top: 2px; min-height: 32px; color: var(--ut-ink); }
+
+/* הודעות */
+.ut-banners { margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ut-notice { border-radius: var(--ut-radius); padding: 10px 12px; font-size: 14px; }
+.ut-notice-warn { background: var(--ut-amber-soft); color: var(--ut-amber-text); border: 1px solid var(--ut-amber); }
+.ut-notice-info { background: var(--ut-surface-2); color: var(--ut-ink); border: 1px solid var(--ut-line-strong); }
+.ut-notice-info .ut-btn-link { color: var(--ut-ink); }
+.ut-toasts { position: fixed; inset-inline: 0; bottom: 16px; z-index: 10000; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
+.ut-toast {
+  pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 560px;
+  background: #2e333b; color: #fff; border: 1px solid var(--ut-line-strong); border-radius: var(--ut-radius); padding: 8px 8px 8px 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.6);
+}
+.ut-toast-error { background: #7a1318; border-color: var(--ut-red); }
+.ut-toast-msg { flex: 1 1 auto; }
+.ut-toast-close { background: none; border: 0; color: inherit; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 6px; }
+.ut-toast-close:hover { background: rgba(255,255,255,.18); }
+
+/* התראות צפות לעמוד הפעיל */
+.ut-reminders {
+  position: fixed; z-index: 9000;
+  inset-inline-end: max(20px, env(safe-area-inset-left, 0px));
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  width: min(430px, calc(100vw - 40px)); padding: 6px;
+  background: #07080a; border: 1px solid #6b2428; border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(0,0,0,.65);
+}
+.ut-reminders[hidden], .ut-reminders-title[hidden] { display: none; }
+.ut-app .ut-reminders-title { padding: 4px 8px 7px; font-weight: 700; color: var(--ut-ink); }
+.ut-reminders-list {
+  display: grid; gap: 6px; max-height: min(52vh, 340px);
+  overflow-y: auto; overscroll-behavior: contain; padding: 3px;
+}
+.ut-reminder {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; align-items: start; gap: 10px;
+  background: var(--ut-surface); border: 1px solid #864247;
+  border-inline-start: 5px solid var(--ut-red-btn); border-radius: 9px; padding: 11px;
+}
+.ut-reminder-10 { background: var(--ut-red-soft); border-color: var(--ut-red); }
+.ut-reminder-bell {
+  display: grid; place-items: center; width: 40px; height: 40px;
+  background: var(--ut-red-soft); color: var(--ut-red-text); border-radius: 9px;
+}
+.ut-reminder-10 .ut-reminder-bell { background: var(--ut-red-btn); color: #fff; }
+.ut-reminder-bell .ut-icon { width: 21px; height: 21px; }
+.ut-reminder-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 700; font-size: 13px; }
+.ut-reminder-countdown {
+  background: var(--ut-red-soft); color: var(--ut-red-text); border: 1px solid #864247;
+  border-radius: 999px; padding: 0 8px; white-space: nowrap;
+}
+.ut-reminder-10 .ut-reminder-countdown { background: var(--ut-red-btn); border-color: var(--ut-red-btn); color: #fff; }
+.ut-app .ut-reminder-title { margin-top: 2px; font-size: 17px; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
+.ut-reminder-meta { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+.ut-reminder-when { font-size: 14px; color: var(--ut-muted); }
+.ut-reminder-action { min-height: 35px; padding-inline: 0; font-size: 14px; }
+.ut-reminder-close {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  background: transparent; border: 1px solid transparent; border-radius: 7px; color: var(--ut-ink); cursor: pointer;
+}
+.ut-reminder-close:hover { background: #ffffff1a; border-color: #ffffff42; }
+.ut-reminder-enter { animation: ut-reminder-in .22s ease-out both; }
+@keyframes ut-reminder-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ut-reminder-announcer {
+  position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.ut-reminders:not([hidden]) ~ .ut-toasts { top: max(12px, env(safe-area-inset-top, 0px)); bottom: auto; }
+
+.ut-overdue .ut-task { border-inline-start: 4px solid var(--ut-red); }
+.ut-late { background: var(--ut-red-soft); color: var(--ut-red-text); }
+.ut-history { margin-top: 8px; color: var(--ut-muted); font-size: 14px; }
+.ut-history summary { cursor: pointer; width: fit-content; }
+.ut-history-entry { margin-top: 8px; padding: 8px; border-inline-start: 2px solid var(--ut-line); overflow-wrap: anywhere; white-space: pre-wrap; }
+/* קרונות */
+.ut-wagon-fig { margin: 0; flex: 0 0 auto; width: 96px; text-align: center; }
+.ut-wagon-cap { margin-top: 3px; font-size: 13px; font-weight: 700; color: var(--ut-head); }
+.ut-wagon-pic { display: block; aspect-ratio: 3 / 2; border: 1px solid var(--ut-line-strong); border-radius: 8px; overflow: hidden; background: #2a2f37; }
+.ut-wagon-pic img, .ut-wagon-pic svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ut-wagons { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.ut-wagon {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; cursor: pointer;
+  background: var(--ut-surface-2); border: 2px solid var(--ut-line); border-radius: 10px; min-width: 0;
+}
+.ut-wagon:hover:not(:disabled) { border-color: var(--ut-line-strong); background: #2e333b; }
+.ut-wagon.is-on { border-color: var(--ut-red); background: var(--ut-red-soft); }
+.ut-wagon-num { font-weight: 700; color: var(--ut-ink); text-align: center; font-size: 15px; border-radius: 6px; }
+.ut-wagon.is-on .ut-wagon-num { background: var(--ut-red-btn); color: #fff; }
+
+/* מחשב: שורות מסודרות */
+@media (min-width: 721px) {
+  .ut-task-actions { flex-wrap: nowrap; }
+}
+
+/* טלפון: כרטיסים קומפקטיים עם כפתורי מגע */
+@media (max-width: 720px) {
+  .ut-app { padding: 12px; font-size: 16px; border-radius: 0; }
+  .ut-head { margin: -12px -12px 12px; padding: 12px; border-radius: 0; }
+  .ut-title { font-size: 22px; }
+  .ut-new { width: 100%; min-height: 46px; }
+  .ut-head-actions, .ut-pages { width: 100%; }
+  .ut-page-link { flex: 1; min-height: 44px; }
+  .ut-head-brand { width: 100%; gap: 10px; }
+  .ut-head-logo { width: 56px; height: 56px; padding: 6px; border-radius: 10px; }
+  .ut-daynav { gap: 6px; padding: 8px; }
+  .ut-daylabel { order: 0; flex-basis: calc(100% - 100px); }
+  .ut-daytools { order: 3; width: 100%; margin: 0; }
+  .ut-datepick { flex: 1 1 auto; min-width: 0; }
+  .ut-task { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  .ut-task-actions { justify-content: stretch; }
+  .ut-task-actions .ut-btn { flex: 1 1 auto; min-height: 46px; padding-inline: 8px; }
+  .ut-task-actions .ut-btn-icon { flex: 0 0 46px; width: 46px; }
+  .ut-menu { inset-inline-start: auto; inset-inline-end: 0; }
+  .ut-dialog { padding: 16px; }
+  .ut-dialog-actions .ut-btn { flex: 1 1 auto; min-height: 46px; }
+  .ut-input { min-height: 46px; }
+  .ut-fieldrow { grid-template-columns: 1fr; gap: 0; }
+  .ut-reminders {
+    inset-inline: max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto;
+  }
+  .ut-reminder { grid-template-columns: 34px minmax(0, 1fr) 44px; gap: 7px; padding: 8px; }
+  .ut-reminder-bell { width: 34px; height: 34px; }
+  .ut-reminder-close { width: 44px; height: 44px; }
+  .ut-reminder-action { min-height: 44px; }
+  .ut-wagon-fig { width: 76px; }
+  .ut-wagons { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ut-app *, .ut-app *::before, .ut-app *::after { transition: none !important; animation: none !important; }
+}
+
+</style>
+<div id="app"></div>
+<script src="supabase.js"></script>
+<script>
+window.UT_WAGON_IMAGE = "";
+/* משימות היחידה - חלק 1: תאריכים ואזור זמן.
+   כל התאריכים באפליקציה הם מפתחות "YYYY-MM-DD" באזור הזמן של האתר.
+   ב-SharePoint נשמר ערך מופע-זמן (UTC) שמתאים לצהריים באותו יום באזור הזמן של האתר,
+   כך ששינוי של כמה שעות (UTC, שעון קיץ, תאריך-בלבד שנשמר כחצות מקומית) לא מזיז את היום. */
+(function (root) {
+  'use strict';
+  var UT = (root.UnitTasks = root.UnitTasks || {});
+  var D = (UT.dates = {});
+
+  var fmtCache = {};
+  function getFmt(key, make) {
+    if (!fmtCache[key]) fmtCache[key] = make();
+    return fmtCache[key];
+  }
+
+  function partsInZone(ms, tz) {
+    var f = getFmt('p|' + tz, function () {
+      return new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, hourCycle: 'h23',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    });
+    var out = {};
+    f.formatToParts(new Date(ms)).forEach(function (p) {
+      if (p.type !== 'literal') out[p.type] = parseInt(p.value, 10);
+    });
+    return { y: out.year, m: out.month, d: out.day, h: out.hour % 24, mi: out.minute, s: out.second };
+  }
+
+  function offsetAt(ms, tz) {
+    var whole = Math.floor(ms / 1000) * 1000;
+    var p = partsInZone(whole, tz);
+    return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - whole;
+  }
+
+  function pad(n, w) {
+    var s = String(n);
+    while (s.length < w) s = '0' + s;
+    return s;
+  }
+
+  function makeKey(y, m, d) { return pad(y, 4) + '-' + pad(m, 2) + '-' + pad(d, 2); }
+
+  D.parseKey = function (key) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || '');
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var t = new Date(Date.UTC(y, mo - 1, d, 12));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null;
+    return { y: y, m: mo, d: d };
+  };
+  D.isValidKey = function (key) { return !!D.parseKey(key); };
+
+  D.addDays = function (key, n) {
+    var p = D.parseKey(key);
+    var t = new Date(Date.UTC(p.y, p.m - 1, p.d + n, 12));
+    return makeKey(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+  };
+
+  D.todayKey = function (tz, nowMs) {
+    var p = partsInZone(nowMs == null ? Date.now() : nowMs, tz);
+    return makeKey(p.y, p.m, p.d);
+  };
+
+  /* שעה מקומית באזור הזמן -> מילישניות UTC (מתמודד גם עם מעבר שעון קיץ) */
+  D.zonedToUtc = function (y, m, d, h, mi, tz) {
+    var guess = Date.UTC(y, m - 1, d, h, mi, 0);
+    var off = offsetAt(guess, tz);
+    var t = guess - off;
+    var off2 = offsetAt(t, tz);
+    if (off2 !== off) t = guess - off2;
+    return t;
+  };
+
+  function iso(ms) { return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z'); }
+
+  /* גבולות היום המקומי כ-UTC: [start, end) */
+  D.dayRangeUtc = function (key, tz) {
+    var p = D.parseKey(key);
+    var n = D.parseKey(D.addDays(key, 1));
+    return {
+      start: iso(D.zonedToUtc(p.y, p.m, p.d, 0, 0, tz)),
+      end: iso(D.zonedToUtc(n.y, n.m, n.d, 0, 0, tz))
+    };
+  };
+
+  /* הערך שנכתב ל-TaskDate: צהריים מקומיים באותו יום */
+  D.storageIso = function (key, tz) {
+    var p = D.parseKey(key);
+    return iso(D.zonedToUtc(p.y, p.m, p.d, 12, 0, tz));
+  };
+
+  /* הערך שחוזר מ-SharePoint -> מפתח יום באזור הזמן של האתר */
+  D.keyFromIso = function (value, tz) {
+    if (!value) return null;
+    var s = String(value);
+    if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) s += 'Z';
+    var ms = Date.parse(s);
+    if (isNaN(ms)) return null;
+    var p = partsInZone(ms, tz);
+    return makeKey(p.y, p.m, p.d);
+  };
+
+  function utcNoon(key) {
+    var p = D.parseKey(key);
+    return new Date(Date.UTC(p.y, p.m - 1, p.d, 12));
+  }
+
+  D.formatLong = function (key) {
+    return getFmt('long', function () {
+      return new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }).format(utcNoon(key));
+  };
+  D.formatWeekday = function (key) {
+    return getFmt('wd', function () {
+      return new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', weekday: 'long' });
+    }).format(utcNoon(key));
+  };
+  D.formatDayMonthYear = function (key) {
+    return getFmt('dmy', function () {
+      return new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+    }).format(utcNoon(key));
+  };
+  D.formatShort = function (key) {
+    return getFmt('short', function () {
+      return new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+    }).format(utcNoon(key));
+  };
+
+  /* שעות: "HH:MM" מקומי באזור הזמן של האתר */
+  D.isValidTime = function (t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); };
+  D.timeKey = function (ms, tz) { var p = partsInZone(ms, tz); return pad(p.h, 2) + ':' + pad(p.mi, 2); };
+  D.localToMs = function (key, time, tz) {
+    var p = D.parseKey(key);
+    return D.zonedToUtc(p.y, p.m, p.d, parseInt(time.slice(0, 2), 10), parseInt(time.slice(3, 5), 10), tz);
+  };
+  D.msToIso = iso;
+  D.isoToMs = function (value) {
+    if (!value) return null;
+    var s = String(value);
+    if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) s += 'Z';
+    var ms = Date.parse(s);
+    return isNaN(ms) ? null : ms;
+  };
+
+  /* הפרשי UTC (בדקות) של אזור זמן בינואר וביולי - לבדיקת התאמה לאתר */
+  D.zoneOffsets = function (tz, year) {
+    var jan = offsetAt(Date.UTC(year, 0, 15, 12), tz) / 60000;
+    var jul = offsetAt(Date.UTC(year, 6, 15, 12), tz) / 60000;
+    return [Math.min(jan, jul), Math.max(jan, jul)];
+  };
+  D.isValidZone = function (tz) {
+    try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* משימות היחידה - חלק 2: גישה לרשימת SharePoint דרך REST API.
+   משתמש בהתחברות הקיימת של המשתמש (cookies / Windows auth באותו אתר) ובלי שום שירות חיצוני. */
+(function (root) {
+  'use strict';
+  var UT = (root.UnitTasks = root.UnitTasks || {});
+  var D = UT.dates;
+
+  UT.STATUS = { PENDING: 'ממתינה', DONE: 'בוצע', NOT_DONE: 'לא בוצע' };
+
+  function ApiError(code, message, status) {
+    this.name = 'ApiError';
+    this.code = code;          // conflict | forbidden | notfound | network | badrequest | server
+    this.status = status || 0;
+    this.message = message;
+  }
+  ApiError.prototype = Object.create(Error.prototype);
+  UT.ApiError = ApiError;
+
+})(typeof window !== 'undefined' ? window : globalThis);
+/* משימות היחידה - חלק 3: עזרי DOM. כל טקסט מהרשימה נכנס דרך textContent בלבד. */
+(function (root) {
+  'use strict';
+  var UT = (root.UnitTasks = root.UnitTasks || {});
+
+  /* h('div.a.b', {attr: v, onclick: fn}, child, 'text', ...) */
+  UT.h = function (spec, attrs) {
+    var m = /^([a-z0-9]+)((?:\.[\w-]+)*)$/i.exec(spec);
+    var el = document.createElement(m[1]);
+    if (m[2]) el.className = m[2].slice(1).split('.').join(' ');
+    var i = 1;
+    if (attrs && typeof attrs === 'object' && !attrs.nodeType && !Array.isArray(attrs)) {
+      i = 2;
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v === false || v == null) return;
+        if (k.indexOf('on') === 0 && typeof v === 'function') el.addEventListener(k.slice(2), v);
+        else if (k === 'text') el.textContent = v;
+        else if (k === 'value') el.value = v;
+        else if (k === 'checked' || k === 'disabled' || k === 'hidden' || k === 'open') { if (v) el.setAttribute(k, ''); }
+        else el.setAttribute(k, v === true ? '' : v);
+      });
+    }
+    for (; i < arguments.length; i++) UT.append(el, arguments[i]);
+    return el;
+  };
+
+  UT.append = function (el, child) {
+    if (child == null || child === false) return;
+    if (Array.isArray(child)) child.forEach(function (c) { UT.append(el, c); });
+    else if (child.nodeType) el.appendChild(child);
+    else el.appendChild(document.createTextNode(String(child)));
+  };
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var ICONS = {
+    prev: '<polyline points="9 6 15 12 9 18"/>',       /* בעברית "הקודם" הוא ימינה */
+    next: '<polyline points="15 6 9 12 15 18"/>',
+    check: '<polyline points="5 12.5 10 17.5 19 7"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    dots: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    note: '<path d="M5 4h14v12l-5 4H5z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+    edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
+    close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'
+  };
+  UT.icon = function (name) {
+    var s = document.createElementNS(SVG_NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('class', 'ut-icon');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('focusable', 'false');
+    s.innerHTML = ICONS[name] || '';
+    return s;
+  };
+
+  /* ציור קרון (גיבוי כשאין קובץ תמונה wagon.png) */
+  UT.wagonSvg = function () {
+    var s = document.createElementNS(SVG_NS, 'svg');
+    s.setAttribute('viewBox', '0 0 120 80');
+    s.setAttribute('class', 'ut-wagon-svg');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('focusable', 'false');
+    s.innerHTML =
+      '<rect width="120" height="80" fill="#2a2f37"/>' +
+      '<rect x="0" y="62" width="120" height="3" fill="#566070"/>' +
+      '<rect x="8" y="14" width="104" height="38" rx="9" fill="#e9ecf0" stroke="#07080a" stroke-width="2.5"/>' +
+      '<rect x="8" y="38" width="104" height="8" fill="#c8161d"/>' +
+      '<rect x="16" y="21" width="13" height="12" rx="2" fill="#5c6b7d" stroke="#07080a" stroke-width="1.5"/>' +
+      '<rect x="34" y="21" width="13" height="12" rx="2" fill="#5c6b7d" stroke="#07080a" stroke-width="1.5"/>' +
+      '<rect x="52" y="21" width="13" height="12" rx="2" fill="#5c6b7d" stroke="#07080a" stroke-width="1.5"/>' +
+      '<rect x="70" y="21" width="13" height="12" rx="2" fill="#5c6b7d" stroke="#07080a" stroke-width="1.5"/>' +
+      '<rect x="90" y="20" width="14" height="28" rx="2" fill="#b9c1cb" stroke="#07080a" stroke-width="1.5"/>' +
+      '<rect x="16" y="52" width="88" height="5" rx="2" fill="#07080a"/>' +
+      '<circle cx="30" cy="59" r="6.5" fill="#07080a"/><circle cx="30" cy="59" r="2.2" fill="#9aa4b1"/>' +
+      '<circle cx="90" cy="59" r="6.5" fill="#07080a"/><circle cx="90" cy="59" r="2.2" fill="#9aa4b1"/>' +
+      '<rect x="1" y="44" width="7" height="3" fill="#9aa4b1"/><rect x="112" y="44" width="7" height="3" fill="#9aa4b1"/>';
+    return s;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* משימות היחידה - חלק 4: הממשק. UT.mount(element, {api, timeZone, now, banner}) */
+(function (root) {
+  'use strict';
+  var UT = (root.UnitTasks = root.UnitTasks || {});
+  var D = UT.dates, h = UT.h, S = UT.STATUS;
+  var mountCounter = 0;
+
+  var unitLogo = 'data:image/png;base64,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';
+
+  var historyLabels = {shift:'משמרת',risk:'סיבה לסיכון',title:'כותרת',description:'תיאור',key:'תאריך',time:'שעה',status:'סטטוס',notes:'הערה',doneBy:'בוצע על ידי',doneAt:'מועד הביצוע',wagon:'קרון',assignees:'מיועד'};
+  function displayValue(field, value) {
+    if (value == null || value === '') return 'ללא ערך';
+    if (field === 'shift') return value === 'morning' ? 'בוקר' : 'ערב';
+    if (field === 'doneAt') return new Date(value).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem'});
+    return String(value);
+  }
+  function historyView(item) {
+    return h('details.ut-history',h('summary','היסטוריית שינויים'),(item.history || []).slice().reverse().map(function (e) {
+      return h('div.ut-history-entry',h('strong',e.actor + (e.personalNumber ? ' · מ״א ' + e.personalNumber : '') + ' · ' + displayValue('doneAt',e.at)),
+        h('div',e.created ? 'יצירת משימה' : 'עדכון משימה'),
+        e.changes.map(function (c) {
+          return h('div',historyLabels[c.field] + ': ' + (e.created ? '' : displayValue(c.field,c.before) + ' ← ') + displayValue(c.field,c.after));
+        }));
+    }));
+  }
+  UT.mount = function (host, options) {
+    options = options || {};
+    var tz = options.timeZone || 'Asia/Jerusalem';
+    var api = options.api;
+    var nowFn = options.now || function () { return Date.now(); };
+    var uid = 'ut' + (++mountCounter);
+    var wagonCount = parseInt(options.wagons, 10) || 12;
+    var rosterDate = D.todayKey(tz,nowFn());
+    var rosterPrefix = 'unit52-shift-roster-v1:';
+    var rosterDrafts = new Map();
+    var rosterMessage = '';
+    var store = options.store;
+    var me = options.me;
+    function isAdmin() { return !!(options.me && options.me.is_admin); }
+    function myName() { return (options.me && options.me.display_name) || ''; }
+    function isMine(item) {
+      var mine = myName();
+      return !!(mine && item.assignees && item.assignees.split(/\s*,\s*/).indexOf(mine) >= 0);
+    }
+    var userMessage = '';
+
+    var state = {
+      mineOnly: false,
+      page: pageFromLocation(),
+      dayKey: D.todayKey(tz, nowFn()),
+      items: [], loading: true, error: null,
+      shiftSections: {}, doneOpen: false, busy: {}, menuOpen: null,
+      noteEdit: {}, dialog: null, toast: null, tzWarning: false,
+      reminders: { tasks: [], alerts: [] }, watch: [],
+      alerts: [], alertStorageError: false, nextAlertAt: Infinity
+    };
+    var lastToday = D.todayKey(tz, nowFn());
+    var loadToken = 0, toastTimer = null, remTimer = null, watchTimer = null, dayTimer = null;
+    var fired = {}, firedKey = 'unit-tasks-fired-v1';
+    try { fired = JSON.parse(root.sessionStorage.getItem(firedKey) || '{}') || {}; } catch (e) { fired = {}; }
+
+    host.textContent = '';
+    host.classList.add('ut-app');
+    host.setAttribute('dir', 'rtl');
+    host.setAttribute('lang', 'he');
+    var main = h('div.ut-main');
+    var dialogHost = h('div.ut-dialog-host');
+    var toastHost = h('div.ut-toasts', { role: 'status', 'aria-live': 'polite' });
+    var remHeading = h('p.ut-reminders-title', { hidden: true });
+    var remList = h('div.ut-reminders-list');
+    var remHost = h('section.ut-reminders', { hidden: true, 'aria-label': 'תזכורות פעילות' }, remHeading, remList);
+    var remAnnouncement = h('div.ut-reminder-announcer', { role: 'alert', 'aria-atomic': 'true' });
+    host.appendChild(main);
+    host.appendChild(remHost);
+    host.appendChild(remAnnouncement);
+    host.appendChild(dialogHost);
+    host.appendChild(toastHost);
+
+    function pageFromLocation() {
+      var h = root.location.hash;
+      if (h === '#users' && isAdmin()) return 'users';
+      return h === '#roster' ? 'roster' : h === '#alerts' ? 'alerts' : 'tasks';
+    }
+    function onPageChange() {
+      var page = pageFromLocation();
+      if (page === state.page) return;
+      closeDialog();
+      hideToast();
+      state.menuOpen = null;
+      state.page = page;
+      remHost.hidden = true;
+      remAnnouncement.textContent = '';
+      render();
+      checkReminders(true);
+      if (page === 'tasks' && !document.hidden) { autoRefreshDay(); afterSave(); }
+    }
+
+    /* ---------- עזרים ---------- */
+    function statusOf(item) {
+      return item.status === S.DONE ? 'done' : item.status === S.NOT_DONE ? 'notdone' : 'pending';
+    }
+    function statusLabel(item) {
+      return item.status === S.DONE ? S.DONE : item.status === S.NOT_DONE ? S.NOT_DONE : S.PENDING;
+    }
+    function findItem(id) {
+      for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i];
+      return null;
+    }
+    function replaceItem(fresh) {
+      for (var i = 0; i < state.items.length; i++) if (state.items[i].id === fresh.id) { state.items[i] = fresh; return true; }
+      return false;
+    }
+    function removeItem(id) {
+      state.items = state.items.filter(function (i) { return i.id !== id; });
+    }
+    function captureFocus(container) {
+      var a = document.activeElement;
+      if (!a || !container.contains(a) || !a.getAttribute || !a.getAttribute('data-fk')) return null;
+      return { fk: a.getAttribute('data-fk'), s: a.selectionStart, e: a.selectionEnd };
+    }
+    function restoreFocus(container, f) {
+      if (!f) return;
+      var el = container.querySelector('[data-fk="' + f.fk + '"]');
+      if (!el) return;
+      el.focus();
+      try { if (f.s != null && el.setSelectionRange) el.setSelectionRange(f.s, f.e); } catch (e) { /* סוג שדה ללא בחירה */ }
+    }
+    function focusKey(fk) {
+      var el = host.querySelector('[data-fk="' + fk + '"]');
+      if (el) el.focus();
+    }
+
+    /* ---------- טעינת יום ---------- */
+    function loadDay(key, opts) {
+      opts = opts || {};
+      var token = ++loadToken;
+      if (!opts.silent) { state.loading = true; state.error = null; state.items = []; }
+      render();
+      var isToday = key === D.todayKey(tz, nowFn());
+      Promise.all([api.getDay(key), isToday ? api.getOlderOpen(key) : Promise.resolve([])]).then(function (groups) {
+        var items = groups[0].concat(groups[1]);
+        if (token !== loadToken) return;
+        state.items = items; state.loading = false; state.error = null;
+        render();
+      }, function (err) {
+        if (token !== loadToken) return;
+        state.loading = false;
+        state.error = err.message;
+        render();
+      });
+    }
+    function reloadDay() { loadDay(state.dayKey, { silent: true }); }
+    function goTo(key) {
+      if (!D.isValidKey(key)) return;
+      state.dayKey = key; state.menuOpen = null;
+      loadDay(key);
+    }
+    function goToday() { goTo(D.todayKey(tz, nowFn())); }
+
+    /* ---------- הודעות ---------- */
+    function showToast(msg, kind, action) {
+      if (state.page !== 'tasks') return;
+      clearTimeout(toastTimer);
+      state.toast = { msg: msg, kind: kind || 'ok', action: action || null };
+      renderToast();
+      toastTimer = setTimeout(hideToast, action ? 12000 : kind === 'error' ? 9000 : 5000);
+    }
+    function hideToast() { clearTimeout(toastTimer); state.toast = null; renderToast(); }
+    function renderToast() {
+      toastHost.textContent = '';
+      var t = state.toast;
+      if (!t) return;
+      toastHost.appendChild(h('div.ut-toast.ut-toast-' + t.kind,
+        h('span.ut-toast-msg', t.msg),
+        t.action && h('button.ut-btn.ut-btn-link', { type: 'button', onclick: function () { hideToast(); t.action.fn(); } }, t.action.label),
+        h('button.ut-toast-close', { type: 'button', 'aria-label': 'סגור הודעה', onclick: hideToast }, UT.icon('close'))
+      ));
+    }
+
+    /* ---------- פעולות על משימה ---------- */
+    function setStatus(id, status, msg) {
+      var item = findItem(id);
+      if (!item || state.busy[id]) return;
+      state.busy[id] = true; state.menuOpen = null; render();
+      /* החזרה לפתוחות או "לא בוצע" מוחקת את פרטי הביצוע, כי הם כבר לא נכונים */
+      api.updateItem(id, { status: status, doneBy: null, doneAt: null }, item.etag).then(function (fresh) {
+        delete state.busy[id];
+        if (fresh) { replaceItem(fresh); render(); } else reloadDay();
+        showToast(msg);
+        afterSave();
+      }, function (err) {
+        delete state.busy[id];
+        if (err.code === 'conflict') {
+          showToast('המשימה עודכנה על ידי משתמש אחר והנתונים רועננו. בדוק ונסה שוב.', 'error');
+          reloadDay();
+        } else {
+          showToast('הסטטוס לא נשמר. ' + err.message, 'error');
+        }
+        render();
+      });
+    }
+    function deleteTask(id) {
+      var item = findItem(id);
+      state.menuOpen = null;
+      if (!item || state.busy[id]) { render(); return; }
+      if (!root.confirm('למחוק את המשימה "' + item.title + '"? אי אפשר לבטל את המחיקה.')) { render(); return; }
+      state.busy[id] = true; render();
+      api.deleteItem(id, item).then(function () {
+        delete state.busy[id];
+        removeItem(id); render();
+        showToast('המשימה נמחקה.');
+        afterSave();
+      }, function (err) {
+        delete state.busy[id];
+        showToast('המחיקה נכשלה. ' + err.message, 'error');
+        render();
+      });
+    }
+    function deleteSeriesOf(id) {
+      var item = findItem(id);
+      state.menuOpen = null;
+      if (!item) { render(); return; }
+      var seriesId = String(id).split('/')[0];
+      if (!root.confirm('למחוק את כל המופעים של "' + item.title + '", כולל עתידיים? אי אפשר לבטל את המחיקה.')) { render(); return; }
+      api.deleteSeries(seriesId).then(function () {
+        reloadDay();
+        showToast('המשימה החוזרת נמחקה.');
+        afterSave();
+      }, function (err) { showToast('המחיקה נכשלה. ' + err.message, 'error'); render(); });
+    }
+    function markDone(id) { openDone(id, false); }
+    function markNotDone(id) { setStatus(id, S.NOT_DONE, 'המשימה סומנה כלא בוצעה.'); }
+    function markPending(id) { setStatus(id, S.PENDING, 'המשימה הוחזרה לפתוחות.'); }
+
+    function openNoteEditor(id) {
+      var item = findItem(id);
+      if (!item) return;
+      if (!state.noteEdit[id]) state.noteEdit[id] = { text: item.notes, error: null, saving: false };
+      render();
+      focusKey('note-' + id);
+    }
+    function cancelNote(id) {
+      delete state.noteEdit[id];
+      render();
+      focusKey('note-btn-' + id);
+    }
+    function saveNote(id) {
+      var ed = state.noteEdit[id], item = findItem(id);
+      if (!ed || !item || ed.saving) return;
+      var text = ed.text.replace(/\s+$/, '');
+      if (text === item.notes) { delete state.noteEdit[id]; render(); return; }
+      ed.saving = true; ed.error = null; render();
+      api.updateItem(id, { notes: text }, item.etag).then(function (fresh) {
+        delete state.noteEdit[id];
+        if (fresh) replaceItem(fresh); else reloadDay();
+        render();
+        showToast('ההערה נשמרה.');
+      }, function (err) {
+        ed.saving = false;
+        if (err.code === 'conflict') {
+          ed.error = 'המשימה עודכנה בינתיים על ידי מישהו אחר. ההערה שהקלדת נשמרה כאן. לחץ ״שמור״ כדי להחליף את הגרסה הנוכחית.';
+          api.getItem(id).then(function (f) { replaceItem(f); render(); }, function () { reloadDay(); });
+        } else {
+          ed.error = 'ההערה לא נשמרה. ' + err.message;
+        }
+        render();
+      });
+    }
+
+    /* ---------- תפריט פעולות ---------- */
+    function toggleMenu(id) {
+      state.menuOpen = state.menuOpen === id ? null : id;
+      render();
+      if (state.menuOpen === id) focusKey('menu-first-' + id);
+      else focusKey('menu-btn-' + id);
+    }
+    function closeMenu(refocus) {
+      var id = state.menuOpen;
+      if (id == null) return;
+      state.menuOpen = null;
+      render();
+      if (refocus) focusKey('menu-btn-' + id);
+    }
+    function onDocClick(e) {
+      if (state.menuOpen != null && !(e.target.closest && e.target.closest('.ut-menu-wrap'))) closeMenu(false);
+    }
+    function onDocKey(e) {
+      if (e.key === 'Escape' && state.menuOpen != null && !state.dialog) { e.preventDefault(); closeMenu(true); }
+    }
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onDocKey);
+
+    /* ---------- תצוגה ---------- */
+    function render() {
+      var f = captureFocus(main);
+      var alertsPage = state.page === 'alerts';
+      host.classList.toggle('ut-alerts', alertsPage);
+      main.textContent = '';
+      var parts = [header()].concat(state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [shiftClock(), banners(), dayNav(), summary(), body()]);
+      parts.forEach(function (p) { if (p) main.appendChild(p); });
+      restoreFocus(main, f);
+    }
+
+    function header() {
+      var alertsPage = state.page === 'alerts';
+      return h('header.ut-head',
+        h('div.ut-head-brand',
+          h('img.ut-head-logo', { src: unitLogo, alt: 'סמל היחידה', width: 68, height: 68 }),
+          h('div.ut-head-text',
+            h('h1.ut-title', 'משימות תחנות 52'),
+            h('p.ut-sub', state.page === 'roster' ? 'סידור משמרות שבועי' : state.page === 'users' ? 'ניהול משתמשים' : alertsPage ? 'התראות כלליות' : 'משימות לפי יום'),
+            h('p.ut-account',
+              UT.icon('user'), h('strong', myName()),
+              isAdmin() && h('span.ut-admin-badge', 'מנהל'),
+              h('button.ut-btn.ut-btn-link', { type: 'button', 'data-fk': 'pw', onclick: openPassword }, 'החלפת סיסמה'),
+              h('button.ut-btn.ut-btn-link', { type: 'button', 'data-fk': 'logout', onclick: function () { options.signOut(); } }, UT.icon('logout'), 'התנתקות')))),
+        h('div.ut-head-actions',
+          h('nav.ut-pages', { 'aria-label': 'מעבר בין עמודים' },
+            pageLink('tasks', 'משימות', 'note'),
+            pageLink('alerts', 'התראות', 'bell'),
+            pageLink('roster', 'סידור משמרות', 'calendar'),
+            isAdmin() && pageLink('users', 'משתמשים', 'user')),
+          state.page !== 'roster' && state.page !== 'users' && h('button.ut-btn.ut-btn-primary.ut-new',
+            { type: 'button', 'data-fk': 'new', onclick: alertsPage ? openNewAlert : openNew },
+            UT.icon('plus'), alertsPage ? 'התראה חדשה' : 'משימה חדשה')));
+    }
+
+    /* ---------- החלפת סיסמה ---------- */
+    function openPassword() {
+      openDialog({ mode: 'password', pw1: '', pw2: '', returnFk: 'pw' });
+    }
+    function renderPasswordDialog(d) {
+      var tid = uid + '-pw-title';
+      function pwField(name, label) {
+        var input = h('input.ut-input', { id: uid + '-' + name, type: 'password', autocomplete: 'new-password', minlength: 6,
+          'data-fk': 'f-' + name, disabled: d.saving, oninput: function (e) { d[name] = e.target.value; } });
+        input.value = d[name];
+        return h('div.ut-field', h('label.ut-label', { for: input.id }, label), input);
+      }
+      dialogHost.appendChild(h('div.ut-overlay',
+        h('form.ut-dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, onkeydown: onDialogKey,
+          onsubmit: function (e) {
+            e.preventDefault();
+            if (d.pw1.length < 6) { d.error = 'הסיסמה חייבת להכיל לפחות 6 תווים.'; renderDialog(); return; }
+            if (d.pw1 !== d.pw2) { d.error = 'הסיסמאות אינן זהות.'; renderDialog(); return; }
+            d.saving = true; d.error = null; renderDialog();
+            options.changePassword(d.pw1).then(function () {
+              closeDialog(); showToast('הסיסמה הוחלפה.');
+            }, function (err) { d.saving = false; d.error = 'החלפת הסיסמה נכשלה. ' + err.message; renderDialog(); });
+          } },
+          h('h2.ut-dialog-title', { id: tid }, 'החלפת סיסמה'),
+          pwField('pw1', 'סיסמה חדשה (לפחות 6 תווים)'),
+          pwField('pw2', 'הקלד שוב את הסיסמה'),
+          d.error && h('p.ut-error', { role: 'alert' }, d.error),
+          h('div.ut-row.ut-dialog-actions',
+            h('button.ut-btn.ut-btn-primary', { type: 'submit', disabled: d.saving }, d.saving ? 'שומר…' : 'שמור סיסמה'),
+            h('button.ut-btn', { type: 'button', disabled: d.saving, onclick: closeDialog }, 'ביטול')))));
+    }
+
+    /* ---------- ניהול משתמשים (מנהל בלבד) ---------- */
+    var newUser = { username: '', display: '', password: '', admin: false, busy: false };
+    function usersBoard() {
+      var users = options.users();
+      function run(promise, okMsg) {
+        userMessage = 'שומר…'; render();
+        promise.then(function () { return options.reloadUsers(); }).then(function () {
+          userMessage = okMsg; render();
+        }, function (err) { userMessage = 'הפעולה נכשלה. ' + (err && err.message || ''); render(); });
+      }
+      function row(u) {
+        var self = u.id === options.me.id;
+        return h('tr',
+          h('td', h('strong', u.display_name), self ? ' (אתה)' : ''),
+          h('td', { dir: 'ltr' }, u.username),
+          h('td', u.is_admin ? h('span.ut-admin-badge', 'מנהל') : 'משתמש'),
+          h('td', h('div.ut-users-actions',
+            h('button.ut-btn', { type: 'button', onclick: function () {
+              var pw = root.prompt('סיסמה חדשה ל' + u.display_name + ' (לפחות 6 תווים):');
+              if (pw == null) return;
+              if (pw.length < 6) { userMessage = 'הסיסמה חייבת להכיל לפחות 6 תווים.'; render(); return; }
+              run(options.admin.setPassword(u.id, pw), 'הסיסמה של ' + u.display_name + ' עודכנה.');
+            } }, 'איפוס סיסמה'),
+            !self && h('button.ut-btn', { type: 'button', onclick: function () {
+              run(options.admin.setRole(u.id, !u.is_admin), u.is_admin ? u.display_name + ' כבר לא מנהל.' : u.display_name + ' הוגדר כמנהל.');
+            } }, u.is_admin ? 'הסר מנהל' : 'הפוך למנהל'),
+            !self && h('button.ut-btn', { type: 'button', onclick: function () {
+              if (!root.confirm('למחוק את המשתמש ' + u.display_name + '? אי אפשר לבטל את המחיקה.')) return;
+              run(options.admin.deleteUser(u.id), 'המשתמש ' + u.display_name + ' נמחק.');
+            } }, 'מחיקה'))));
+      }
+      var form = h('form.ut-section', { onsubmit: function (e) {
+        e.preventDefault();
+        var name = newUser.username.trim().toLowerCase();
+        if (!/^[a-z0-9._-]{2,30}$/.test(name)) { userMessage = 'שם משתמש: אותיות באנגלית, ספרות, נקודה, מקף או קו תחתון (2-30 תווים).'; render(); return; }
+        if (newUser.password.length < 6) { userMessage = 'הסיסמה חייבת להכיל לפחות 6 תווים.'; render(); return; }
+        var display = newUser.display.trim() || name;
+        run(options.admin.createUser(name, newUser.password, display, newUser.admin).then(function () {
+          newUser = { username: '', display: '', password: '', admin: false };
+        }), 'המשתמש ' + display + ' נוסף. שם המשתמש להתחברות: ' + name);
+      } },
+        h('h2.ut-section-title', 'הוספת משתמש'),
+        h('div.ut-fieldrow',
+          h('div.ut-field', h('label.ut-label', { for: uid + '-nu-name' }, 'שם משתמש להתחברות (באנגלית)'),
+            h('input.ut-input', { id: uid + '-nu-name', dir: 'ltr', autocomplete: 'off', autocapitalize: 'none', value: newUser.username, 'data-fk': 'nu-name',
+              oninput: function (e) { newUser.username = e.target.value; } })),
+          h('div.ut-field', h('label.ut-label', { for: uid + '-nu-display' }, 'שם לתצוגה'),
+            h('input.ut-input', { id: uid + '-nu-display', value: newUser.display, 'data-fk': 'nu-display', placeholder: 'למשל: דני כהן',
+              oninput: function (e) { newUser.display = e.target.value; } }))),
+        h('div.ut-field', h('label.ut-label', { for: uid + '-nu-pw' }, 'סיסמה ראשונית (לפחות 6 תווים)'),
+          h('input.ut-input', { id: uid + '-nu-pw', dir: 'ltr', autocomplete: 'off', value: newUser.password, 'data-fk': 'nu-pw',
+            oninput: function (e) { newUser.password = e.target.value; } })),
+        h('label.ut-check', h('input', { type: 'checkbox', checked: newUser.admin, onchange: function (e) { newUser.admin = e.target.checked; } }), 'הרשאת מנהל'),
+        h('button.ut-btn.ut-btn-primary', { type: 'submit' }, UT.icon('plus'), 'הוסף משתמש'));
+      return h('div.ut-roster',
+        h('section.ut-section',
+          h('h2.ut-section-title', 'משתמשים', h('span.ut-count', String(users.length))),
+          h('table.ut-users-table',
+            h('thead', h('tr', ['שם', 'שם משתמש', 'הרשאה', 'פעולות'].map(function (l) { return h('th', { scope: 'col' }, l); }))),
+            h('tbody', users.map(row))),
+          h('p.ut-sub', { role: 'status' }, userMessage)),
+        form);
+    }
+
+    function pageLink(page, label, icon) {
+      return h('a.ut-page-link', {
+        href: '#' + page, 'aria-current': state.page === page ? 'page' : null, 'data-fk': 'nav-' + page
+      }, UT.icon(icon), label);
+    }
+
+    function rosterBoard() {
+      const selected = rosterDate;
+      const first = D.addDays(selected,-new Date(selected+'T12:00:00Z').getUTCDay());
+      const shifts = [['morning','בוקר','08:00–16:00'],['evening','ערב','16:00–23:00']];
+      let readError = store.rosterError;
+      const canEdit = isAdmin();
+      function load(key) {
+        return store.rosterGet(key.slice(rosterPrefix.length));
+      }
+      function choose(key) {
+        if (!D.isValidKey(key)) return;
+        rosterDate = key;
+        rosterMessage = '';
+        render();
+      }
+      function editor([shift,label,hours]) {
+        const key = rosterPrefix + selected + ':' + shift;
+        const saved = load(key);
+        const value = rosterDrafts.has(key) ? rosterDrafts.get(key) : saved;
+        const input = h('textarea.ut-input',{id:uid+'-roster-'+shift,rows:3,value,placeholder:canEdit?'שם בכל שורה':'עדיין לא שובצו',
+          readonly:!canEdit,'data-fk':'roster-'+shift,oninput:e=>{rosterDrafts.set(key,e.target.value);}});
+        return h('form.ut-roster-card',{onsubmit:e=>{
+          e.preventDefault();
+          if (!canEdit) return;
+          const names = [...new Set(input.value.split(/[\n,]+/).map(n=>n.trim()).filter(Boolean))].join('\n');
+          rosterMessage = 'שומר…'; render();
+          store.rosterSet(key.slice(rosterPrefix.length), names).then(()=>{
+            rosterDrafts.delete(key);
+            rosterMessage = 'שיבוץ משמרת '+label+' נשמר.';
+            render();
+          },err=>{rosterMessage = 'השמירה נכשלה. השמות שהקלדת עדיין בשדה. '+err.message; render();});
+        }},h('label.ut-label',{for:input.id},'משמרת '+label,' ',h('small',{dir:'ltr'},hours)),input,
+          canEdit && h('button.ut-btn',{type:'submit','data-fk':'save-'+shift},'שמור שיבוץ '+label));
+      }
+      const days = Array.from({length:7},(_,i)=>D.addDays(first,i));
+      const editors = shifts.map(editor);
+      const rows = days.map(key=>h('tr',{class:key===selected?'ut-roster-selected':null},
+        h('th',{scope:'row'},h('button.ut-btn.ut-btn-link',{type:'button',onclick:()=>choose(key),
+          'aria-pressed':String(key===selected)},D.formatWeekday(key), h('small',{dir:'ltr'},key.slice(8)+'/'+key.slice(5,7)))),
+        shifts.map(([shift])=>{const names=load(rosterPrefix+key+':'+shift); return h('td',{class:names?null:'ut-roster-empty'},names || '—');})));
+      return h('div.ut-roster',
+        h('section.ut-section',h('div.ut-roster-heading',h('div',h('h2.ut-section-title','שיבוץ יומי'),h('p',D.formatLong(selected))),
+          h('div.ut-roster-tools',h('label.ut-label','תאריך ',h('input.ut-input',{type:'date',value:selected,
+            'data-fk':'roster-date',onchange:e=>choose(e.target.value)})),
+            h('button.ut-btn',{type:'button',onclick:()=>choose(D.todayKey(tz,nowFn()))},'היום'))),
+          h('div.ut-roster-editors',editors),
+          h('p.ut-sub',{role:'status'},readError?'טעינת השיבוצים נכשלה. בדוק את החיבור לאינטרנט.':rosterMessage || (canEdit ? '' : 'רק מנהל יכול לערוך את סידור המשמרות.'))),
+        h('section.ut-section',h('div.ut-roster-heading',
+          h('div',h('h2.ut-section-title','שיבוץ שבועי'),h('p',new Intl.DateTimeFormat('he-IL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).formatRange(new Date(first),new Date(days[6])))),
+          h('div.ut-roster-tools',h('button.ut-btn.ut-btn-icon',{type:'button','aria-label':'שבוע קודם',title:'שבוע קודם',onclick:()=>choose(D.addDays(selected,-7))},UT.icon('prev')),
+            h('button.ut-btn.ut-btn-icon',{type:'button','aria-label':'שבוע הבא',title:'שבוע הבא',onclick:()=>choose(D.addDays(selected,7))},UT.icon('next')))),
+          h('table.ut-roster-table',{'aria-label':'שיבוץ משמרות לפי יום'},h('thead',h('tr',
+            ['יום','משמרת בוקר','משמרת ערב'].map(label=>h('th',{scope:'col'},label)))),h('tbody',rows))));
+    }
+    function banners() {
+      var box = h('div.ut-banners');
+      if (options.banner) box.appendChild(options.banner);
+      if (state.tzWarning) {
+        box.appendChild(h('div.ut-notice.ut-notice-warn', { role: 'alert' },
+          'אזור הזמן שהוגדר באפליקציה (' + tz + ') שונה מאזור הזמן של האתר, ולכן משימות עלולות להופיע ביום הלא נכון. ' +
+          'עדכן את data-time-zone בקטע ההטמעה כך שיתאים להגדרות האזוריות של האתר.'));
+      }
+      return box.childNodes.length ? box : null;
+    }
+
+    function dayNav() {
+      var isToday = state.dayKey === D.todayKey(tz, nowFn());
+      return h('nav.ut-daynav', { 'aria-label': 'ניווט בין ימים' },
+        h('button.ut-btn.ut-btn-icon.ut-prev', { type: 'button', 'aria-label': 'היום הקודם', onclick: function () { goTo(D.addDays(state.dayKey, -1)); } }, UT.icon('prev')),
+        h('div.ut-daylabel',
+          h('h2.ut-daytitle', { 'aria-live': 'polite', tabindex: -1, 'data-fk': 'day-heading' }, D.formatLong(state.dayKey)),
+          isToday && h('span.ut-today-badge', 'היום')),
+        h('button.ut-btn.ut-btn-icon.ut-next', { type: 'button', 'aria-label': 'היום הבא', onclick: function () { goTo(D.addDays(state.dayKey, 1)); } }, UT.icon('next')),
+        h('div.ut-daytools',
+          h('input.ut-input.ut-datepick', {
+            type: 'date', value: state.dayKey, 'aria-label': 'בחירת תאריך', 'data-fk': 'datepick',
+            onchange: function (e) { if (D.isValidKey(e.target.value)) goTo(e.target.value); }
+          }),
+          h('button.ut-btn.ut-today', { type: 'button', onclick: goToday }, 'היום'),
+          h('button.ut-btn' + (state.mineOnly ? '.ut-btn-primary' : ''), { type: 'button', 'aria-pressed': state.mineOnly ? 'true' : 'false', 'data-fk': 'mine',
+            onclick: function () { state.mineOnly = !state.mineOnly; render(); } }, 'המשימות שלי')));
+    }
+    function visibleItems() {
+      return state.mineOnly ? state.items.filter(isMine) : state.items;
+    }
+
+    function summary() {
+      if (state.loading || state.error) return null;
+      var daily = visibleItems().filter(function (item) { return item.key === state.dayKey; });
+      var total = daily.length;
+      var done = daily.filter(function (i) { return i.status === S.DONE; }).length;
+      var fill = h('span.ut-progress-fill');
+      fill.style.width = (total ? Math.round(done * 100 / total) : 0) + '%';
+      return h('section.ut-summary', { 'aria-label': 'סיכום היום' },
+        h('p.ut-summary-text', total ? done + ' מתוך ' + total + ' בוצעו' : 'אין משימות ליום זה'),
+        total ? h('div.ut-progress', { role: 'progressbar', 'aria-label': 'התקדמות היום', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': done }, fill) : null);
+    }
+
+    function shiftOf(item) {
+      return item.shift || (item.time && item.time < '16:00' ? 'morning' : 'evening');
+    }
+    function shiftInfo(now) {
+      const day = D.todayKey(tz,now), time = D.timeKey(now,tz);
+      const period = time < '08:00' || time >= '23:00' ? 'off' : time < '16:00' ? 'morning' : 'evening';
+      const endDay = time >= '23:00' ? D.addDays(day,1) : day;
+      const endTime = period === 'morning' ? '16:00' : period === 'evening' ? '23:00' : '08:00';
+      return {period,time,end:D.localToMs(endDay,endTime,tz)};
+    }
+    function clockText(now) {
+      const info = shiftInfo(now);
+      const left = Math.max(0,Math.ceil((info.end-now)/1000));
+      const clock = [Math.floor(left/3600), Math.floor(left/60)%60, left%60].map(n=>String(n).padStart(2,'0')).join(':');
+      const label = info.period === 'morning' ? 'משמרת בוקר' : info.period === 'evening' ? 'משמרת ערב' : 'מחוץ לשעות המשמרת';
+      return {label:label+' · '+info.time, countdown:(info.period==='off' ? 'עד משמרת הבוקר' : 'עד סוף המשמרת')+' · '+clock};
+    }
+    function shiftClock() {
+      const display = clockText(nowFn());
+      return h('section.ut-summary.ut-shift-clock',{'aria-label':'שעון משמרת'},h('strong',display.label),h('span',{role:'timer'},display.countdown));
+    }
+    function dueAt(item) {
+      if (item.time) return D.localToMs(item.key, item.time, tz);
+      return D.localToMs(item.key,shiftOf(item)==='morning' ? '16:00' : '23:00',tz);
+    }
+    function overdueText(item) {
+      var minutes = Math.floor((nowFn() - dueAt(item)) / 60000);
+      if (minutes < 1) return 'באיחור של פחות מדקה';
+      if (minutes < 60) return 'באיחור של ' + minutes + ' דק׳';
+      var hours = Math.floor(minutes / 60);
+      if (hours < 24) return 'באיחור של ' + hours + ' שע׳';
+      return 'באיחור של ' + Math.floor(hours / 24) + ' ימ׳';
+    }
+    function body() {
+      if (state.loading) return h('p.ut-state', 'טוען משימות…');
+      if (state.error) {
+        return h('div.ut-state.ut-state-error', { role: 'alert' },
+          h('p', 'לא ניתן לטעון את המשימות. ' + state.error),
+          h('button.ut-btn', { type: 'button', onclick: function () { loadDay(state.dayKey); } }, 'נסה שוב'));
+      }
+      /* משימות עם שעה קודם לפי השעה, ואחריהן משימות בלי שעה לפי סדר היצירה */
+      function byTime(a, b) {
+        if (a.time && b.time) return a.time < b.time ? -1 : a.time > b.time ? 1 : a.id - b.id;
+        if (a.time) return -1;
+        if (b.time) return 1;
+        return a.id - b.id;
+      }
+      function byDoneAt(a, b) {
+        if (a.doneAt != null && b.doneAt != null) return a.doneAt - b.doneAt || a.id - b.id;
+        if (a.doneAt != null) return -1;
+        if (b.doneAt != null) return 1;
+        return byTime(a, b);
+      }
+      var now = nowFn();
+      var all = visibleItems();
+      var pending = all.filter(function (i) { return i.status !== S.DONE && i.key; });
+      var late = pending.filter(function (i) { return dueAt(i) <= now; }).sort(function (a, b) { return dueAt(a) - dueAt(b) || a.id - b.id; });
+      var open = pending.filter(function (i) { return i.key === state.dayKey && dueAt(i) > now; }).sort(byTime);
+      var done = all.filter(function (i) { return i.key === state.dayKey && i.status === S.DONE; }).sort(byDoneAt);
+      var frag = h('div.ut-sections');
+      if (late.length) frag.appendChild(h('section.ut-section.ut-overdue',
+        h('h3.ut-section-title', 'משימות באיחור', h('span.ut-count', String(late.length))),
+        h('ul.ut-list', late.map(taskItem))));
+      const todayView = state.dayKey === D.todayKey(tz,now);
+      const activeShift = todayView ? shiftInfo(now).period : null;
+      for (const shift of (activeShift === 'evening' ? ['evening','morning'] : ['morning','evening'])) {
+        const tasks = open.filter(item => shiftOf(item) === shift);
+        if (!tasks.length && shift !== activeShift) continue;
+        const content = tasks.length ? h('ul.ut-list',tasks.map(taskItem)) : h('p.ut-empty','אין משימות פתוחות למשמרת זו.');
+        const collapsed = todayView && activeShift !== shift;
+        const sectionKey = state.dayKey + shift;
+        const section = h(collapsed ? 'details.ut-done' : 'section.ut-section', {open:collapsed && state.shiftSections[sectionKey]},h(collapsed ? 'summary.ut-section-title' : 'h3.ut-section-title',shift === 'morning' ? 'משימות בוקר' : 'משימות ערב',
+          h('span.ut-count',String(tasks.length))),content);
+        if (collapsed) section.ontoggle = () => { state.shiftSections[sectionKey] = section.open; };
+        frag.appendChild(section);
+      }
+      var details = h('details.ut-done', { open: state.doneOpen },
+        h('summary.ut-section-title', 'משימות שבוצעו', h('span.ut-count', String(done.length))),
+        done.length ? h('ul.ut-list', done.map(taskItem)) : h('p.ut-empty', 'עדיין לא בוצעו משימות ביום זה.'));
+      details.addEventListener('toggle', function () { state.doneOpen = details.open; });
+      frag.appendChild(details);
+      return frag;
+    }
+
+    function taskItem(item) {
+      var cls = statusOf(item), id = item.id, busy = !!state.busy[id];
+      var chipText = statusLabel(item);
+      var li = h('li.ut-task.ut-task-' + cls + (busy ? '.is-busy' : ''), { 'data-id': String(id) },
+        h('div.ut-task-body',
+          wagonFigure(item),
+          h('div.ut-task-text',
+          h('div.ut-task-head',
+            h('h4.ut-task-title', item.title),
+            isMine(item) && h('span.ut-chip.ut-mine', 'מיועד אליך'),
+            h('span.ut-chip.ut-chip-' + cls, cls === 'done' ? [UT.icon('check'), chipText] : chipText)),
+          cls !== 'done' && item.key && dueAt(item) <= nowFn() ? h('span.ut-chip.ut-late', overdueText(item)) : null,
+          item.repeat && h('span.ut-chip', 'משימה חוזרת'),
+          h('span.ut-chip', shiftOf(item)==='morning' ? 'משמרת בוקר' : 'משמרת ערב'),
+          whenLine(item),
+          assigneesLine(item),
+          item.description ? h('p.ut-task-desc', item.description) : null,
+          doneInfo(item),
+          noteBlock(item), historyView(item))),
+        h('div.ut-task-actions', actions(item, busy)));
+      return li;
+    }
+
+    function wagonPic() {
+      var wrap = h('span.ut-wagon-pic');
+      if (options.wagonImage) {
+        var img = h('img', { src: options.wagonImage, alt: '', decoding: 'async' });
+        img.addEventListener('error', function () { wrap.textContent = ''; wrap.appendChild(UT.wagonSvg()); });
+        wrap.appendChild(img);
+      } else {
+        wrap.appendChild(UT.wagonSvg());
+      }
+      return wrap;
+    }
+    function wagonFigure(item) {
+      return item.wagon ? h('figure.ut-wagon-fig', wagonPic(), h('figcaption.ut-wagon-cap', 'קרון ' + item.wagon)) : null;
+    }
+    function assigneesLine(item) {
+      return item.assignees ? h('p.ut-assignees', 'מיועד: ' + item.assignees) : null;
+    }
+    function wagonPicker(d) {
+      var tiles = [], max = Math.max(wagonCount, d.wagon || 0);
+      function tile(n) {
+        var on = d.wagon === n;
+        return h('button.ut-wagon' + (on ? '.is-on' : ''), {
+          type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': 'קרון ' + n, 'data-fk': 'wagon-' + n, disabled: d.saving,
+          onclick: function () { d.wagon = on ? null : n; renderDialog(); }
+        }, wagonPic(), h('span.ut-wagon-num', String(n)));
+      }
+      for (var n = 1; n <= max; n++) tiles.push(tile(n));
+      return h('div.ut-field',
+        h('span.ut-label', { id: uid + '-wagon-label' }, 'קרון (אופציונלי, לחיצה נוספת מבטלת)'),
+        h('div.ut-wagons', { role: 'group', 'aria-labelledby': uid + '-wagon-label' }, tiles));
+    }
+
+    function whenLine(item) {
+      if (!item.key) return null;
+      return h('p.ut-task-when',
+        h('span.ut-when-date', D.formatShort(item.key)),
+        item.time ? [h('span.ut-when-sep', { 'aria-hidden': 'true' }, '·'), h('span.ut-when-time', 'שעה ' + item.time)] : null);
+    }
+
+    function doneInfo(item) {
+      if (item.status !== S.DONE || (!item.doneBy && item.doneAt == null)) return null;
+      var bits = [];
+      if (item.doneBy) bits.push('על ידי ' + item.doneBy);
+      if (item.doneAt != null) {
+        var dayKey = D.keyFromIso(D.msToIso(item.doneAt), tz);
+        bits.push('בשעה ' + D.timeKey(item.doneAt, tz) + (dayKey !== item.key ? ' (' + D.formatShort(dayKey) + ')' : ''));
+      }
+      return h('p.ut-doneinfo', 'בוצע ' + bits.join(' · '));
+    }
+
+    function noteBlock(item) {
+      var id = item.id, ed = state.noteEdit[id];
+      if (ed) {
+        var ta = h('textarea.ut-input.ut-textarea', {
+          id: uid + '-note-' + id, rows: 3, 'data-fk': 'note-' + id, maxlength: 4000,
+          'aria-label': 'הערה למשימה', disabled: ed.saving,
+          oninput: function (e) { ed.text = e.target.value; },
+          onkeydown: function (e) { if (e.key === 'Escape') { e.preventDefault(); cancelNote(id); } }
+        });
+        ta.value = ed.text;
+        return h('div.ut-note-editor',
+          h('label.ut-label', { 'for': uid + '-note-' + id }, 'הערה'),
+          ta,
+          ed.error ? h('p.ut-error', { role: 'alert' }, ed.error) : null,
+          h('div.ut-row',
+            h('button.ut-btn.ut-btn-primary', { type: 'button', disabled: ed.saving, onclick: function () { saveNote(id); } }, ed.saving ? 'שומר…' : 'שמור'),
+            h('button.ut-btn', { type: 'button', disabled: ed.saving, onclick: function () { cancelNote(id); } }, 'ביטול')));
+      }
+      if (!item.notes) return null;
+      return h('div.ut-note', h('span.ut-note-label', 'הערה'), h('p.ut-note-text', item.notes));
+    }
+
+    function actions(item, busy) {
+      var id = item.id, out = [];
+      if (item.status !== S.DONE) {
+        out.push(h('button.ut-btn.ut-btn-done', { type: 'button', 'data-fk': 'done-' + id, disabled: busy, onclick: function () { markDone(id); } }, UT.icon('check'), 'בוצע'));
+      }
+      out.push(h('button.ut-btn', { type: 'button', 'data-fk': 'note-btn-' + id, disabled: busy, onclick: function () { openNoteEditor(id); } }, item.notes ? 'ערוך הערה' : 'הוסף הערה'));
+      out.push(h('button.ut-btn', { type: 'button', 'data-fk': 'edit-' + id, disabled: busy, onclick: function () { openEdit(id); } }, 'עריכה'));
+      out.push(menu(item, busy));
+      return out;
+    }
+
+    function menu(item, busy) {
+      var id = item.id, isOpen = state.menuOpen === id, entries = [];
+      if (item.status === S.DONE) {
+        entries.push(['ערוך פרטי ביצוע', function (i) { state.menuOpen = null; openDone(i, true); }]);
+        entries.push(['החזר לפתוחות', markPending]);
+        entries.push(['סמן כלא בוצע', markNotDone]);
+      } else if (item.status === S.NOT_DONE) {
+        entries.push(['החזר לממתינה', markPending]);
+      } else {
+        entries.push(['סמן כלא בוצע', markNotDone]);
+      }
+      if (isAdmin()) {
+        entries.push([item.repeat ? 'מחק את המופע הזה' : 'מחק משימה', deleteTask]);
+        if (item.repeat) entries.push(['מחק את כל המשימה החוזרת', deleteSeriesOf]);
+      }
+      var list = null;
+      if (isOpen) {
+        list = h('div.ut-menu', {
+          role: 'menu',
+          onkeydown: function (e) {
+            var btns = Array.prototype.slice.call(e.currentTarget.querySelectorAll('[role=menuitem]'));
+            var i = btns.indexOf(document.activeElement);
+            if (e.key === 'ArrowDown') { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+            else if (e.key === 'Tab') { closeMenu(false); }
+          }
+        }, entries.map(function (en, idx) {
+          return h('button.ut-menuitem', {
+            type: 'button', role: 'menuitem',
+            'data-fk': idx === 0 ? 'menu-first-' + id : null,
+            onclick: function () { en[1](id); }
+          }, en[0]);
+        }));
+      }
+      return h('div.ut-menu-wrap',
+        h('button.ut-btn.ut-btn-icon', {
+          type: 'button', 'aria-label': 'עוד פעולות', 'aria-haspopup': 'menu', 'aria-expanded': isOpen ? 'true' : 'false',
+          'data-fk': 'menu-btn-' + id, disabled: busy, onclick: function () { toggleMenu(id); }
+        }, UT.icon('dots')),
+        list);
+    }
+
+    /* ---------- עמוד התראות ---------- */
+    function syncAlerts() {
+      state.alerts = store.alerts.slice();
+      state.alertStorageError = !!store.alertsError;
+    }
+    /* עדכון שהגיע מהשרת (משתמש אחר שינה משהו) */
+    function onRemoteChange(kind) {
+      if (kind === 'roster' && state.page === 'roster') render();
+      if (kind === 'users' && state.page === 'users') render();
+      if (kind === 'alerts') {
+        syncAlerts();
+        if (state.page === 'alerts') { render(); checkReminders(); }
+      }
+      if (kind === 'tasks' && state.page === 'tasks' && !document.hidden) { autoRefreshDay(); afterSave(); }
+    }
+    var unsubscribe = store.onChange(onRemoteChange);
+    function alertsBody() {
+      var now = nowFn();
+      var upcoming = state.alerts.filter(function (a) { return a.at > now; }).sort(function (a, b) { return a.at - b.at; });
+      state.nextAlertAt = upcoming.length ? upcoming[0].at : Infinity;
+      return h('section.ut-section', { 'aria-labelledby': uid + '-alerts-title' },
+        h('h2.ut-section-title', { id: uid + '-alerts-title' }, 'התראות קרובות'),
+        h('p.ut-alert-intro', 'התזכורות מופיעות בעמוד הזה 30 ו־10 דקות לפני המועד שנקבע.'),
+        state.alertStorageError && h('p.ut-error', { role: 'alert' }, 'אירעה שגיאה בגישה להתראות. בדוק את החיבור לאינטרנט.'),
+        upcoming.length
+          ? h('ul.ut-list.ut-alert-list', upcoming.map(alertItem))
+          : h('div.ut-empty.ut-alert-list', 'אין התראות מתוכננות.'));
+    }
+    function alertItem(a) {
+      return h('li.ut-task',
+        h('div.ut-task-body', h('div.ut-task-text',
+          h('h3.ut-task-title', a.title),
+          h('div.ut-task-when', D.formatLong(a.key), h('span.ut-when-time', { dir: 'ltr' }, a.time)),
+          a.description && h('p.ut-task-desc', a.description))),
+        h('button.ut-btn', {
+          type: 'button', 'aria-label': 'בטל התראה ' + a.title, onclick: function () { cancelAlert(a.id); }
+        }, 'בטל התראה'));
+    }
+    function cancelAlert(id) {
+      store.removeAlert(id).then(function () {
+        syncAlerts(); render(); checkReminders();
+      }, function () {
+        state.alertStorageError = true; render();
+      });
+    }
+    function openNewAlert() {
+      openDialog({ mode: 'alert', title: '', description: '', key: D.todayKey(tz, nowFn()), time: '', returnFk: 'new' });
+    }
+    function renderAlertDialog(d) {
+      var headingId = uid + '-alert-dialog-title';
+      function field(name, label, type, required) {
+        var id = uid + '-alert-' + name;
+        var attrs = {
+          id: id, type: type, required: required, maxlength: name === 'title' ? 255 : 1500, 'data-fk': 'f-' + name,
+          oninput: function (e) { d[name] = e.target.value; }
+        };
+        var input = type ? h('input.ut-input', attrs) : h('textarea.ut-input.ut-textarea', attrs);
+        input.value = d[name];
+        return h('div.ut-field', h('label.ut-label', { for: id }, label), input);
+      }
+      dialogHost.appendChild(h('div.ut-overlay',
+        h('form.ut-dialog', {
+          role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': headingId,
+          onsubmit: function (e) { e.preventDefault(); saveAlert(d); }
+        },
+        h('h2.ut-dialog-title', { id: headingId }, 'התראה חדשה'),
+        field('title', 'נושא ההתראה', 'text', true),
+        field('description', 'פרטים (אופציונלי)', null, false),
+        h('div.ut-fieldrow', field('key', 'תאריך', 'date', true), field('time', 'שעה', 'time', true)),
+        d.error && h('p.ut-error', { role: 'alert' }, d.error),
+        h('div.ut-row.ut-dialog-actions',
+          h('button.ut-btn.ut-btn-primary', { type: 'submit' }, 'שמור התראה'),
+          h('button.ut-btn', { type: 'button', onclick: closeDialog }, 'ביטול')))));
+    }
+    function saveAlert(d) {
+      var now = nowFn();
+      var title = d.title.trim();
+      var at = D.isValidKey(d.key) && D.isValidTime(d.time) ? D.localToMs(d.key, d.time, tz) : 0;
+      if (!title) d.error = 'יש להזין נושא להתראה.';
+      else if (!at || D.timeKey(at, tz) !== d.time) d.error = 'יש לבחור תאריך ושעה תקינים.';
+      else if (at <= now) d.error = 'יש לבחור מועד עתידי.';
+      else {
+        if (d.saving) return;
+        var id = root.crypto && root.crypto.randomUUID ? root.crypto.randomUUID() : now + '-' + Math.random().toString(36).slice(2);
+        d.saving = true; d.error = null;
+        store.addAlert({ id: id, title: title, description: d.description.trim(), key: d.key, time: d.time, at: at }).then(function () {
+          syncAlerts();
+          closeDialog();
+          render();
+          checkReminders();
+        }, function (err) {
+          d.saving = false;
+          d.error = 'שמירת ההתראה נכשלה. אפשר לנסות שוב. ' + err.message;
+          renderDialog();
+        });
+        return;
+      }
+      renderDialog();
+    }
+
+    /* ---------- טופס הוספה / עריכה ---------- */
+    function recurrenceFields(d) {
+      const days = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+      return h('div.ut-field',
+        h('label.ut-label', h('input',{type:'checkbox',checked:!!d.repeat,disabled:d.saving,'data-fk':'repeat',
+          onchange:e => { d.repeat = e.target.checked ? 'weekly' : ''; renderDialog(); focusIn(dialogHost,'repeat'); }}), ' חזרה שבועית'),
+        d.repeat && h('label.ut-field','יום בשבוע',h('select.ut-input',{disabled:d.saving,onchange:e => d.weekday=Number(e.target.value)},
+          days.map((name,i) => h('option',{value:i,selected:i===d.weekday},'יום ' + name)))),
+        d.repeat && h('p.ut-sub','החזרה תתחיל ביום שנבחר, החל מהתאריך שהזנת. התזכורות יופיעו 30 ו־10 דקות לפני השעה שנקבעה.'));
+    }
+    function openNew() {
+      openDialog({ mode: 'new', weekday:new Date(state.dayKey).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key: state.dayKey, time: '', wagon: null, assignees: '', returnFk: 'new' });
+    }
+    function openDone(id, editing) {
+      var item = findItem(id);
+      if (!item || state.busy[id]) return;
+      state.menuOpen = null;
+      openDialog({
+        mode: editing ? 'doneedit' : 'done', id: id, base: item,
+        by: editing ? item.doneBy : (item.assignees || ''),
+        time: editing && item.doneAt != null ? D.timeKey(item.doneAt, tz) : D.timeKey(nowFn(), tz),
+        returnFk: editing ? 'menu-btn-' + id : 'done-' + id
+      });
+    }
+    function openEdit(id) {
+      var item = findItem(id);
+      if (!item) return;
+      openDialog({
+        mode: 'editor', id: id, base: item, shift: shiftOf(item), title: item.title, description: item.description,
+        key: item.key || state.dayKey, time: item.time || '', wagon: item.wagon || null, assignees: item.assignees || '', returnFk: 'edit-' + id
+      });
+    }
+    function openDialog(d) {
+      d.actor = options.actor();
+      d.error = null; d.notice = null; d.saving = false; d.errs = {};
+      state.dialog = d; state.menuOpen = null;
+      render();
+      renderDialog();
+      focusIn(dialogHost, d.mode === 'editor' ? 'editor-name' : d.mode === 'password' ? 'f-pw1' : (d.mode === 'done' || d.mode === 'doneedit' ? 'f-by' : 'f-title'));
+    }
+    function focusIn(container, fk) {
+      var el = container.querySelector('[data-fk="' + fk + '"]');
+      if (el) el.focus();
+    }
+    function closeDialog() {
+      var d = state.dialog;
+      state.dialog = null;
+      dialogHost.textContent = '';
+      if (d && d.returnFk) focusKey(d.returnFk);
+    }
+
+    function renderEditorDialog(d) {
+      var heading = uid + '-editor-title';
+      var nameInput = h('input.ut-input', { id: uid + '-editor-name', type: 'text', required: true, value: myName(),
+        maxlength: 100, autocomplete: 'off', 'data-fk': 'editor-name',
+        oninput: function () { nameInput.setCustomValidity(''); } });
+      var numberInput = h('input.ut-input', { id: uid + '-editor-number', type: 'text', dir: 'ltr',
+        inputmode: 'numeric', pattern: '[0-9]{7}', minlength: 7, maxlength: 7,
+        title: 'יש להזין בדיוק 7 ספרות', required: true, autocomplete: 'off' });
+      dialogHost.appendChild(h('div.ut-overlay',
+        h('form.ut-dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': heading,
+          onkeydown: onDialogKey, onsubmit: function (e) {
+            e.preventDefault();
+            var editorName = nameInput.value.trim();
+            if (!editorName) {
+              nameInput.setCustomValidity('יש להזין שם.');
+              nameInput.reportValidity();
+              return;
+            }
+            if (!numberInput.reportValidity()) return;
+            d.editor = {name: editorName, number: numberInput.value};
+            d.mode = 'edit';
+            renderDialog();
+            focusIn(dialogHost, 'f-title');
+          } },
+          h('h2.ut-dialog-title', {id: heading}, 'פרטי עורך המשימה'),
+          h('p.ut-field', 'הפרטים יירשמו בהיסטוריית המשימה עם שמירת השינוי.'),
+          h('div.ut-field', h('label.ut-label', {for: nameInput.id}, 'שם העורך'), nameInput),
+          h('div.ut-field', h('label.ut-label', {for: numberInput.id}, 'מספר אישי (7 ספרות)'), numberInput),
+          h('div.ut-row.ut-dialog-actions',
+            h('button.ut-btn.ut-btn-primary', {type: 'submit'}, 'המשך לעריכה'),
+            h('button.ut-btn', {type: 'button', onclick: closeDialog}, 'ביטול')))));
+    }
+
+    function renderDialog() {
+      var d = state.dialog;
+      var f = captureFocus(dialogHost);
+      dialogHost.textContent = '';
+      if (!d) return;
+      if (d.mode === 'editor') { renderEditorDialog(d); return; }
+      if (d.mode === 'alert') { renderAlertDialog(d); restoreFocus(dialogHost, f); return; }
+      if (d.mode === 'password') { renderPasswordDialog(d); restoreFocus(dialogHost, f); return; }
+      if (d.mode === 'done' || d.mode === 'doneedit') { renderDoneDialog(d, f); return; }
+      var tid = uid + '-dlg-title';
+      var title = h('input.ut-input', {
+        id: uid + '-f-title', type: 'text', maxlength: 300, 'data-fk': 'f-title', disabled: d.saving,
+        'aria-required': 'true', 'aria-invalid': d.errs.title ? 'true' : null,
+        'aria-describedby': d.errs.title ? uid + '-e-title' : null,
+        oninput: function (e) { d.title = e.target.value; }
+      });
+      title.value = d.title;
+      var desc = h('textarea.ut-input.ut-textarea', {
+        id: uid + '-f-desc', rows: 3, 'data-fk': 'f-desc', disabled: d.saving,
+        oninput: function (e) { d.description = e.target.value; }
+      });
+      desc.value = d.description;
+      var date = h('input.ut-input', {
+        id: uid + '-f-date', type: 'date', 'data-fk': 'f-date', disabled: d.saving,
+        'aria-required': 'true', 'aria-invalid': d.errs.key ? 'true' : null,
+        'aria-describedby': d.errs.key ? uid + '-e-date' : null,
+        oninput: function (e) { d.key = e.target.value; },
+        onchange: function (e) { d.key = e.target.value; }
+      });
+      date.value = d.key || '';
+      var time = h('input.ut-input', {
+        id: uid + '-f-time', type: 'time', 'data-fk': 'f-time', disabled: d.saving,
+        'aria-invalid': d.errs.time ? 'true' : null,
+        oninput: function (e) { d.time = e.target.value; },
+        onchange: function (e) { d.time = e.target.value; }
+      });
+      time.value = d.time || '';
+      var assignees = h('input.ut-input', {
+        id: uid + '-f-assignees', type: 'text', maxlength: 200, 'data-fk': 'f-assignees', disabled: d.saving,
+        placeholder: 'למשל: דני, רונית',
+        oninput: function (e) { d.assignees = e.target.value; }
+      });
+      assignees.value = d.assignees || '';
+      var dialog = h('div.ut-dialog.ut-dialog-wide', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, onkeydown: onDialogKey },
+        h('h2.ut-dialog-title', { id: tid }, d.mode === 'new' ? 'משימה חדשה' : 'עריכת משימה'),
+        d.notice ? h('div.ut-notice.ut-notice-warn', { role: 'alert' }, d.notice) : null,
+        d.error ? h('p.ut-error', { role: 'alert' }, d.error) : null,
+        h('form.ut-form', { novalidate: true, onsubmit: function (e) { e.preventDefault(); saveDialog(); } },
+          h('div.ut-field',
+            h('label.ut-label', { 'for': uid + '-f-title' }, 'כותרת (חובה)'),
+            title,
+            d.errs.title ? h('p.ut-error', { id: uid + '-e-title' }, d.errs.title) : null),
+          h('div.ut-field',
+            h('label.ut-label', { 'for': uid + '-f-desc' }, 'תיאור (אופציונלי)'),
+            desc),
+          h('div.ut-fieldrow',
+            h('div.ut-field',
+              h('label.ut-label', { 'for': uid + '-f-date' }, 'תאריך (חובה)'),
+              date,
+              d.errs.key ? h('p.ut-error', { id: uid + '-e-date' }, d.errs.key) : null),
+            h('div.ut-field',
+              h('label.ut-label', { 'for': uid + '-f-time' }, d.repeat ? 'שעה (חובה)' : 'שעה (אופציונלי)'),
+              time,
+              d.time ? h('button.ut-btn.ut-btn-link.ut-clear-time', { type: 'button', disabled: d.saving, onclick: function () { d.time = ''; renderDialog(); focusIn(dialogHost, 'f-time'); } }, 'ללא שעה') : null,
+              d.errs.time ? h('p.ut-error', d.errs.time) : null)),
+          assigneePicker(d, assignees),
+          h('label.ut-field', 'שיוך למשמרת',
+            h('select.ut-input', {disabled:d.saving, onchange:e => d.shift=e.target.value},
+              h('option',{value:'morning',selected:d.shift==='morning'},'בוקר · 08:00–16:00'),
+              h('option',{value:'evening',selected:d.shift==='evening'},'ערב · 16:00–23:00'))),
+          d.mode === 'new' ? recurrenceFields(d) : d.base.repeat && h('p.ut-sub', 'השינויים יחולו על המועד הזה בלבד.'),
+          wagonPicker(d),
+          h('div.ut-row.ut-dialog-actions',
+            h('button.ut-btn.ut-btn-primary', { type: 'submit', disabled: d.saving, 'data-fk': 'f-save' }, d.saving ? 'שומר…' : 'שמור'),
+            h('button.ut-btn', { type: 'button', disabled: d.saving, onclick: closeDialog }, 'ביטול'))));
+      dialogHost.appendChild(h('div.ut-overlay', dialog));
+      restoreFocus(dialogHost, f);
+    }
+
+    /* שיוך משימה לאנשים: מנהל בוחר מתוך רשימת המשתמשים, משתמש רגיל רואה בלבד */
+    function assigneePicker(d, textInput) {
+      var current = (d.assignees || '').split(/\s*,\s*/).filter(Boolean);
+      if (!isAdmin()) {
+        return h('div.ut-field', h('span.ut-label', 'מיועד למשימה'),
+          h('p.ut-sub', current.length ? current.join(', ') : 'לא שויך לאף אחד. רק מנהל יכול לשייך משימות.'));
+      }
+      var names = options.users().map(function (u) { return u.display_name; });
+      var extra = current.filter(function (n) { return names.indexOf(n) < 0; });
+      function toggle(name) {
+        var list = (d.assignees || '').split(/\s*,\s*/).filter(Boolean);
+        var i = list.indexOf(name);
+        if (i >= 0) list.splice(i, 1); else list.push(name);
+        d.assignees = list.join(', ');
+        renderDialog();
+      }
+      return h('div.ut-field',
+        h('span.ut-label', { id: uid + '-assign-label' }, 'שיוך למשתמשים (אופציונלי)'),
+        h('div.ut-people', { role: 'group', 'aria-labelledby': uid + '-assign-label' },
+          names.concat(extra).map(function (n) {
+            var on = current.indexOf(n) >= 0;
+            return h('button.ut-person', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: d.saving, 'data-fk': 'person-' + n,
+              onclick: function () { toggle(n); } }, on ? '✓ ' + n : n);
+          })),
+        h('p.ut-sub', 'המשימה תסומן "מיועד אליך" אצל מי שנבחר, והוא יוכל לסנן אותה עם "המשימות שלי".'));
+    }
+
+    function renderDoneDialog(d, f) {
+      var tid = uid + '-dlg-title';
+      var by = h('input.ut-input', {
+        id: uid + '-f-by', type: 'text', maxlength: 100, 'data-fk': 'f-by', disabled: d.saving,
+        placeholder: 'שם מבצע המשימה או מתקן התקלה',
+        oninput: function (e) { d.by = e.target.value; }
+      });
+      by.value = d.by || '';
+      var time = h('input.ut-input', {
+        id: uid + '-f-dtime', type: 'time', 'data-fk': 'f-dtime', disabled: d.saving,
+        'aria-invalid': d.errs.time ? 'true' : null,
+        oninput: function (e) { d.time = e.target.value; },
+        onchange: function (e) { d.time = e.target.value; }
+      });
+      time.value = d.time || '';
+      var editing = d.mode === 'doneedit';
+      var dialog = h('div.ut-dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, onkeydown: onDialogKey },
+        h('h2.ut-dialog-title', { id: tid }, editing ? 'פרטי ביצוע' : 'סימון משימה כבוצעה'),
+        h('p.ut-dialog-sub', d.base.title),
+        d.notice ? h('div.ut-notice.ut-notice-warn', { role: 'alert' }, d.notice) : null,
+        d.error ? h('p.ut-error', { role: 'alert' }, d.error) : null,
+        h('form.ut-form', { novalidate: true, onsubmit: function (e) { e.preventDefault(); saveDone(); } },
+          h('div.ut-field',
+            h('label.ut-label', { 'for': uid + '-f-by' }, 'מי ביצע או תיקן (אופציונלי)'),
+            by),
+          h('div.ut-field',
+            h('label.ut-label', { 'for': uid + '-f-dtime' }, 'שעת ביצוע (אופציונלי)'),
+            time,
+            d.time ? h('button.ut-btn.ut-btn-link.ut-clear-time', { type: 'button', disabled: d.saving, onclick: function () { d.time = ''; renderDialog(); focusIn(dialogHost, 'f-dtime'); } }, 'ללא שעה') : null,
+            d.errs.time ? h('p.ut-error', d.errs.time) : null),
+          h('div.ut-row.ut-dialog-actions',
+            h('button.ut-btn.ut-btn-done', { type: 'submit', disabled: d.saving, 'data-fk': 'f-save' }, d.saving ? 'שומר…' : (editing ? 'שמור' : 'סמן כבוצע')),
+            h('button.ut-btn', { type: 'button', disabled: d.saving, onclick: closeDialog }, 'ביטול'))));
+      dialogHost.appendChild(h('div.ut-overlay', dialog));
+      restoreFocus(dialogHost, f);
+    }
+
+    function saveDone() {
+      var d = state.dialog;
+      if (!d || d.saving) return;
+      if (d.time && !D.isValidTime(d.time)) { d.errs = { time: 'שעה לא תקינה.' }; renderDialog(); return; }
+      d.errs = {}; d.error = null;
+      var editing = d.mode === 'doneedit', base = d.base, now = nowFn(), doneAt = null;
+      if (d.time) {
+        var dayKey = editing && base.doneAt != null ? D.keyFromIso(D.msToIso(base.doneAt), tz) : D.todayKey(tz, now);
+        var ms = D.localToMs(dayKey, d.time, tz);
+        /* שעה מאוחרת מהשעה עכשיו (למשל 23:50 בשעה 00:10) מתייחסת ליום הקודם */
+        if (!(editing && base.doneAt != null) && ms > now + 5 * 60000) ms = D.localToMs(D.addDays(dayKey, -1), d.time, tz);
+        doneAt = D.msToIso(ms);
+      }
+      var by = d.by.trim();
+      if (editing && by === (base.doneBy || '') && (doneAt ? D.isoToMs(doneAt) : null) === base.doneAt) { closeDialog(); return; }
+      d.saving = true; renderDialog();
+      api.updateItem(d.id, { status: S.DONE, doneBy: by, doneAt: doneAt }, base.etag).then(function (fresh) {
+        closeDialog();
+        if (fresh) { replaceItem(fresh); render(); } else reloadDay();
+        showToast(editing ? 'פרטי הביצוע נשמרו.' : 'המשימה סומנה כבוצעה.');
+        afterSave();
+      }, function (err) { dialogFailed(err); });
+    }
+
+    function onDialogKey(e) {
+      var d = state.dialog;
+      if (!d) return;
+      if (e.key === 'Escape' && !d.saving) { e.preventDefault(); closeDialog(); return; }
+      if (e.key !== 'Tab') return;
+      var nodes = Array.prototype.slice.call(dialogHost.querySelectorAll('input,textarea,button'))
+        .filter(function (n) { return !n.disabled; });
+      if (!nodes.length) return;
+      var first = nodes[0], last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+
+    function validateDialog(d) {
+      var errs = {}, t = d.title.trim();
+      if (!t) errs.title = 'יש להזין כותרת.';
+      else if (t.length > 255) errs.title = 'הכותרת ארוכה מדי. אפשר עד 255 תווים.';
+      if (!D.isValidKey(d.key)) errs.key = 'יש לבחור תאריך.';
+      if (d.time && !D.isValidTime(d.time)) errs.time = 'שעה לא תקינה.';
+      if (d.repeat && !d.time) errs.time = 'יש לבחור שעה לתזכורות של המשימה החוזרת.';
+      if (d.repeat && d.until && (!D.isValidKey(d.until) || d.until < d.key)) errs.key = 'תאריך הסיום חייב להיות ביום ההתחלה או אחריו.';
+      return errs;
+    }
+
+    function saveDialog() {
+      var d = state.dialog;
+      if (!d || d.saving) return;
+      d.errs = validateDialog(d); d.error = null;
+      if (d.errs.title || d.errs.key || d.errs.time) {
+        renderDialog();
+        focusIn(dialogHost, d.errs.title ? 'f-title' : d.errs.key ? 'f-date' : 'f-time');
+        return;
+      }
+      if (d.mode === 'new') options.changeActor(d.actor);
+      var title = d.title.trim(), desc = d.description.replace(/\s+$/, ''), key = d.key;
+      if (d.mode === 'new') {
+        d.saving = true; renderDialog();
+        api.createItem({ shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
+          closeDialog();
+          afterSave();
+          if (created.key === state.dayKey) {
+            if (!findItem(created.id)) state.items.push(created);
+            render();
+            showToast('המשימה נוספה.');
+          } else {
+            reloadDay();
+            showToast('המשימה נוספה ל' + D.formatShort(created.key) + '.', 'ok', { label: 'פתח את היום', fn: function () { goTo(created.key); } });
+          }
+        }, function (err) { dialogFailed(err); });
+        return;
+      }
+      var base = d.base, changes = {};
+      if (d.shift !== shiftOf(base)) changes.shift = d.shift;
+      if (title !== base.title) changes.title = title;
+      if (desc !== base.description) changes.description = desc;
+      if (key !== base.key) changes.key = key;
+      if ((d.time || '') !== (base.time || '')) changes.time = d.time || '';
+      if ((d.wagon || null) !== (base.wagon || null)) changes.wagon = d.wagon || null;
+      if (d.assignees.trim() !== (base.assignees || '')) changes.assignees = d.assignees.trim();
+      if (!Object.keys(changes).length) { closeDialog(); return; }
+      d.saving = true; renderDialog();
+      api.updateItem(d.id, changes, base.etag, d.editor).then(function (fresh) {
+        closeDialog();
+        afterSave();
+        var newKey = fresh ? fresh.key : (changes.key || base.key);
+        if (newKey !== base.key && newKey !== state.dayKey) {
+          removeItem(d.id); reloadDay();
+          showToast('המשימה הועברה ל' + D.formatShort(newKey) + '.', 'ok', { label: 'פתח את היום', fn: function () { goTo(newKey); } });
+        } else if (fresh) {
+          replaceItem(fresh); render(); showToast('השינויים נשמרו.');
+        } else {
+          reloadDay(); showToast('השינויים נשמרו.');
+        }
+      }, function (err) { dialogFailed(err); });
+    }
+
+    function dialogFailed(err) {
+      var d = state.dialog;
+      if (!d) return;
+      d.saving = false;
+      if (err.code === 'conflict' && d.mode !== 'new') {
+        api.getItem(d.id).then(function (fresh) {
+          d.base = fresh;
+          replaceItem(fresh);
+          d.notice = 'המשימה שונתה על ידי משתמש אחר מאז שפתחת אותה. הגרסה הנוכחית ברשימה: ״' + fresh.title + '״, ' +
+            D.formatShort(fresh.key) + ', ' + fresh.status + '. הערכים שהקלדת נשמרו בטופס. שמירה נוספת תחליף את הגרסה הנוכחית.';
+          render(); renderDialog();
+        }, function () {
+          closeDialog();
+          showToast('המשימה כבר לא קיימת או שאי אפשר לטעון אותה. הרשימה רועננה.', 'error');
+          reloadDay();
+        });
+        return;
+      }
+      d.error = 'השמירה נכשלה, מה שהקלדת נשמר בטופס. ' + err.message;
+      renderDialog();
+    }
+
+    /* ---------- תזכורות לעמוד הפעיל בלבד ---------- */
+    function rememberFired() {
+      var cutoff = nowFn() - 3 * 86400000;
+      Object.keys(fired).forEach(function (k) { if (fired[k] < cutoff) delete fired[k]; });
+      try { root.sessionStorage.setItem(firedKey, JSON.stringify(fired)); } catch (e) { /* אחסון זמני לא זמין, נמשיך בלעדיו */ }
+    }
+
+    function refreshWatch() {
+      var today = D.todayKey(tz, nowFn());
+      return Promise.all([api.getDay(today), api.getDay(D.addDays(today, 1))]).then(function (r) {
+        state.watch = r[0].concat(r[1]).filter(function (t) {
+          return t.status !== S.DONE && t.key && D.isValidTime(t.time);
+        }).map(function (t) {
+          return { id: t.id, key: t.key, time: t.time, title: t.title, at: D.localToMs(t.key, t.time, tz) };
+        });
+      }, function () { /* שקט: ננסה שוב בסבב הבא */ });
+    }
+
+    function countdownText(at, now) {
+      var mins = Math.ceil((at - now) / 60000);
+      return mins <= 1 ? 'בעוד דקה' : 'בעוד ' + mins + ' דקות';
+    }
+
+    function updateReminderCountdowns(now) {
+      Array.prototype.forEach.call(remList.querySelectorAll('[data-due]'), function (label) {
+        var text = countdownText(Number(label.getAttribute('data-due')), now);
+        if (label.textContent !== text) label.textContent = text;
+      });
+    }
+
+    function checkReminders(forceRender) {
+      if (state.page === 'roster' || state.page === 'users') return;
+      if (document.hidden) return;
+      var now = nowFn(), fresh = [];
+      var page = state.page, alertsPage = page === 'alerts';
+      var schedule = alertsPage ? state.alerts : state.watch;
+      var active = state.reminders[page].filter(function (r) {
+        return schedule.some(function (item) { return item.id === r.id && item.at === r.at && item.at > now; });
+      });
+      var removed = active.length !== state.reminders[page].length;
+      schedule.forEach(function (item) {
+        var mins = (item.at - now) / 60000;
+        if (mins <= 0 || mins > 30) return;
+        var kind = mins <= 10 ? '10' : '30';
+        var base = (alertsPage ? 'alert:' : '') + item.id + '|' + item.key + '|' + item.time + '|';
+        if (!alertsPage && item.id < 0) base = options.demoSession + '|' + base;
+        if (fired[base + kind]) return;
+        fired[base + '30'] = now;
+        if (kind === '10') fired[base + '10'] = now;
+        active = active.filter(function (r) { return r.id !== item.id; });
+        var reminder = {
+          id: item.id, key: item.key, time: item.time, title: item.title,
+          at: item.at, kind: kind
+        };
+        active.push(reminder);
+        fresh.push(reminder);
+      });
+      state.reminders[page] = active;
+      if (alertsPage && now >= state.nextAlertAt) render();
+      if (removed || forceRender || fresh.length) renderReminders(fresh);
+      else if (active.length) updateReminderCountdowns(now);
+      if (fresh.length) {
+        rememberFired();
+        remAnnouncement.textContent = fresh.map(function (r) {
+          return 'תזכורת: ' + r.title + ', ' + countdownText(r.at, now);
+        }).join('. ');
+      }
+    }
+    function afterSave() { return refreshWatch().then(function () { checkReminders(); }); }
+
+    function dismissReminder(id) {
+      var page = state.page;
+      var focusWasInside = remList.contains(document.activeElement);
+      state.reminders[page] = state.reminders[page].filter(function (r) { return r.id !== id; });
+      renderReminders([]);
+      if (focusWasInside) {
+        var next = remList.querySelector('.ut-reminder-close');
+        if (next) next.focus();
+        else focusKey('nav-' + page);
+      }
+    }
+    function renderReminders(fresh) {
+      var page = state.page, now = nowFn(), focused = captureFocus(remList);
+      var ordered = state.reminders[page].slice().sort(function (a, b) {
+        return Number(a.kind) - Number(b.kind) || a.at - b.at;
+      });
+      remList.textContent = '';
+      remHost.hidden = !ordered.length;
+      remHeading.hidden = ordered.length < 2;
+      remHeading.textContent = ordered.length + ' תזכורות פעילות';
+      ordered.forEach(function (r) {
+        var cardClass = 'div.ut-reminder.ut-reminder-' + r.kind + (fresh.indexOf(r) >= 0 ? '.ut-reminder-enter' : '');
+        remList.appendChild(h(cardClass,
+          h('span.ut-reminder-bell', UT.icon('bell')),
+          h('div',
+            h('div.ut-reminder-head',
+              h('span', page === 'tasks' ? 'תזכורת למשימה' : 'התראה כללית'),
+              h('span.ut-reminder-countdown', { 'data-due': r.at }, countdownText(r.at, now))),
+            h('p.ut-reminder-title', r.title),
+            h('div.ut-reminder-meta',
+              h('span.ut-reminder-when', D.formatShort(r.key) + ' · ' + r.time),
+              page === 'tasks' && h('button.ut-btn.ut-btn-link.ut-reminder-action', {
+                type: 'button', 'data-fk': 'rem-day-' + r.id,
+                onclick: function () { goTo(r.key); focusKey('day-heading'); }
+              }, 'פתח את היום'))),
+          h('button.ut-reminder-close', {
+            type: 'button', 'aria-label': 'סגור תזכורת: ' + r.title, 'data-fk': 'rem-close-' + r.id,
+            onclick: function () { dismissReminder(r.id); }
+          }, UT.icon('close'))));
+      });
+      restoreFocus(remList, focused);
+    }
+    /* רענון שקט של היום המוצג כל דקה (ובחזרה ללשונית), כדי שעדכונים של אחרים יופיעו בלי F5 */
+    function autoRefreshDay() {
+      if (state.page !== 'tasks' || state.dialog || state.loading || Object.keys(state.noteEdit).length || Object.keys(state.busy).length) return;
+      var today = D.todayKey(tz, nowFn());
+      if (today !== lastToday && state.dayKey === lastToday) state.dayKey = today;
+      lastToday = today;
+      loadDay(state.dayKey, { silent: true, quiet: true });
+    }
+    function onVisible() {
+      if (document.hidden) return;
+      checkReminders(true);
+      if (state.page === 'tasks') { autoRefreshDay(); afterSave(); }
+    }
+    root.addEventListener('hashchange', onPageChange);
+    document.addEventListener('visibilitychange', onVisible);
+    remTimer = setInterval(checkReminders, 5000);
+    watchTimer = setInterval(function () { if (state.page === 'tasks' && !document.hidden) afterSave(); }, 120000);
+    let clockMinute = Math.floor(nowFn()/60000);
+    dayTimer = setInterval(() => {
+      if (document.hidden || state.page !== 'tasks') return;
+      const now = nowFn(), minute = Math.floor(now/60000);
+      if (minute !== clockMinute) {
+        clockMinute = minute;
+        autoRefreshDay();
+      }
+      const clock = main.querySelector('.ut-shift-clock');
+      if (clock) {
+        const display = clockText(now);
+        clock.firstChild.textContent = display.label;
+        clock.lastChild.textContent = display.countdown;
+      }
+    }, 1000);
+
+    /* ---------- התחלה ---------- */
+    syncAlerts();
+    render();
+    loadDay(state.dayKey);
+    checkReminders();
+    afterSave();
+    if (api.checkTimeZone) {
+      api.checkTimeZone().then(function (ok) {
+        if (ok === false) { state.tzWarning = true; render(); }
+      });
+    }
+
+    return {
+      goTo: goTo,
+      reload: reloadDay,
+      checkReminders: afterSave,
+      getState: function () { return state; },
+      destroy: function () {
+        document.removeEventListener('click', onDocClick);
+        document.removeEventListener('keydown', onDocKey);
+        document.removeEventListener('visibilitychange', onVisible);
+        root.removeEventListener('hashchange', onPageChange);
+        unsubscribe();
+        clearTimeout(toastTimer);
+        clearInterval(remTimer);
+        clearInterval(watchTimer);
+        clearInterval(dayTimer);
+        host.textContent = '';
+      }
+    };
+  };
+
+  /* אתחול מקומי: <div id="unit-tasks-app" data-time-zone="Asia/Jerusalem" data-list-title="Tasks"> */
+})(window);
+/* משימות היחידה - חלק 5: חיבור ל-Supabase, התחברות משתמשים ושמירת הנתונים בשרת */
+(function () {
+  'use strict';
+  var SUPABASE_URL = 'https://llfrxkodqsabriysbkvn.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_mFh2EQeolYGOrlxjG8NZng_U7BJ8DRe';
+  var EMAIL_DOMAIN = '@team52.app';
+  var UT = window.UnitTasks, D = UT.dates, S = UT.STATUS, h = UT.h;
+  var DELETED = 'נמחק';
+  var hostEl = document.getElementById('app');
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'team52-auth' }
+  });
+
+  function hebrewError(error) {
+    var msg = (error && error.message) || '';
+    if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'אין חיבור לשרת. בדוק את האינטרנט ונסה שוב.';
+    if (/row-level security|permission denied/i.test(msg)) return 'אין לך הרשאה לפעולה הזאת.';
+    if (/JWT|session|not authenticated/i.test(msg)) return 'פג תוקף ההתחברות. יש להתחבר מחדש.';
+    return msg || 'שגיאה לא צפויה.';
+  }
+  function fail(error, code) {
+    var e = new UT.ApiError(code || 'server', hebrewError(error), error && error.status);
+    return e;
+  }
+  function check(res) {
+    if (res.error) throw fail(res.error);
+    return res.data;
+  }
+
+  /* ---------- מסך התחברות ---------- */
+  function showLogin(message) {
+    hostEl.textContent = '';
+    hostEl.className = 'ut-app';
+    hostEl.setAttribute('dir', 'rtl');
+    hostEl.setAttribute('lang', 'he');
+    var user = h('input.ut-input', { id: 'login-user', type: 'text', dir: 'ltr', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true });
+    var pass = h('input.ut-input', { id: 'login-pass', type: 'password', dir: 'ltr', autocomplete: 'current-password', required: true });
+    var err = h('p.ut-error', { role: 'alert' }, message || '');
+    var btn = h('button.ut-btn.ut-btn-primary', { type: 'submit', style: 'width:100%;min-height:46px' }, 'כניסה');
+    var form = h('form.ut-login-form', {
+      onsubmit: function (e) {
+        e.preventDefault();
+        var name = user.value.trim().toLowerCase();
+        if (!name || !pass.value) { err.textContent = 'יש להזין שם משתמש וסיסמה.'; return; }
+        btn.disabled = true; btn.textContent = 'מתחבר…'; err.textContent = '';
+        sb.auth.signInWithPassword({ email: name.indexOf('@') > 0 ? name : name + EMAIL_DOMAIN, password: pass.value }).then(function (res) {
+          if (res.error) {
+            btn.disabled = false; btn.textContent = 'כניסה';
+            err.textContent = /invalid/i.test(res.error.message) ? 'שם המשתמש או הסיסמה שגויים.' : hebrewError(res.error);
+            return;
+          }
+          start(res.data.session);
+        });
+      }
+    },
+      h('div.ut-field', h('label.ut-label', { for: user.id }, 'שם משתמש'), user),
+      h('div.ut-field', h('label.ut-label', { for: pass.id }, 'סיסמה'), pass),
+      err, btn,
+      h('p.ut-sub', { style: 'margin-top:12px' }, 'אין לך משתמש? בקש מהמנהל שיפתח לך אחד.'));
+    hostEl.appendChild(h('div.ut-login',
+      h('header.ut-head', h('div.ut-head-brand',
+        h('div.ut-head-text', h('h1.ut-title', 'משימות תחנות 52'), h('p.ut-sub', 'כניסה למערכת')))),
+      form));
+    user.focus();
+  }
+
+  /* ---------- נתונים משותפים: סידור משמרות, התראות, משתמשים ---------- */
+  function makeStore() {
+    var listeners = [];
+    var store = {
+      roster: new Map(), rosterError: false,
+      alerts: [], alertsError: false,
+      users: [],
+      emit: function (kind) { listeners.slice().forEach(function (fn) { try { fn(kind); } catch (e) { console.error(e); } }); },
+      onChange: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; },
+      loadRoster: function () {
+        return sb.from('roster').select('day,shift,names').then(function (res) {
+          if (res.error) { store.rosterError = true; return; }
+          store.rosterError = false;
+          store.roster = new Map(res.data.map(function (r) { return [r.day + ':' + r.shift, r.names]; }));
+        });
+      },
+      rosterGet: function (key) { return store.roster.get(key) || ''; },
+      rosterSet: function (key, names) {
+        var parts = key.split(':'), day = parts[0], shift = parts[1];
+        var q = names
+          ? sb.from('roster').upsert({ day: day, shift: shift, names: names })
+          : sb.from('roster').delete().eq('day', day).eq('shift', shift);
+        return q.then(function (res) {
+          check(res);
+          if (names) store.roster.set(key, names); else store.roster.delete(key);
+        });
+      },
+      loadAlerts: function () {
+        return sb.from('alerts').select('data').gt('at', Date.now() - 86400000).then(function (res) {
+          if (res.error) { store.alertsError = true; return; }
+          store.alertsError = false;
+          store.alerts = res.data.map(function (r) { return r.data; });
+        });
+      },
+      addAlert: function (a) {
+        return sb.from('alerts').insert({ id: a.id, at: a.at, data: a }).then(function (res) {
+          check(res);
+          store.alerts = store.alerts.filter(function (x) { return x.id !== a.id; }).concat([a]);
+        });
+      },
+      removeAlert: function (id) {
+        return sb.from('alerts').delete().eq('id', id).then(function (res) {
+          check(res);
+          store.alerts = store.alerts.filter(function (x) { return x.id !== id; });
+        });
+      },
+      loadUsers: function () {
+        return sb.from('profiles').select('id,username,display_name,is_admin').order('display_name').then(function (res) {
+          store.users = check(res);
+        });
+      }
+    };
+    return store;
+  }
+
+  /* ---------- משימות ---------- */
+  function makeApi() {
+    var actorName = '';
+    function seriesList() {
+      return sb.from('series').select('data').then(function (res) { return check(res).map(function (r) { return r.data; }); });
+    }
+    function overrideIds() {
+      return sb.from('tasks').select('id').like('id', '%/%').then(function (res) { return new Set(check(res).map(function (r) { return r.id; })); });
+    }
+    function occurrence(series, key) {
+      return Object.assign({ id: series.id + '/' + key, etag: 1, status: S.PENDING, notes: '', doneBy: '', doneAt: null,
+        history: [{ created: true, actor: series.actor, at: series.at, changes: [] }] }, series.fields, { key: key, repeat: series.repeat });
+    }
+    function matches(series, key) {
+      var start = series.fields.key;
+      if (key < start || (series.until && key > series.until)) return false;
+      if (series.repeat === 'monthly') return start.slice(-2) === key.slice(-2);
+      return series.repeat === 'daily' || new Date(key).getUTCDay() === new Date(start).getUTCDay();
+    }
+    function tasksForDate(key, older) {
+      var q = sb.from('tasks').select('data').neq('status', DELETED);
+      q = older ? q.lt('key', key).neq('status', S.DONE) : q.eq('key', key);
+      return Promise.all([q, seriesList(), overrideIds()]).then(function (r) {
+        var result = check(r[0]).map(function (row) { return row.data; });
+        var seriesAll = r[1], overrides = r[2];
+        seriesAll.forEach(function (series) {
+          var last = older ? D.addDays(key, -1) : key;
+          if (series.until && series.until < last) last = series.until;
+          for (var date = older ? series.fields.key : key; date <= last; date = D.addDays(date, 1)) {
+            if (!matches(series, date)) continue;
+            var item = occurrence(series, date);
+            if (!overrides.has(item.id)) result.push(item);
+          }
+        });
+        return result;
+      });
+    }
+    /* מחזיר { item, stored } - stored=false כשמדובר במופע של משימה חוזרת שעוד לא נשמר */
+    function read(id) {
+      return sb.from('tasks').select('data,status').eq('id', String(id)).maybeSingle().then(function (res) {
+        var row = check(res);
+        if (row && row.status !== DELETED) return { item: row.data, stored: true };
+        if (!row && typeof id === 'string' && id.indexOf('/') > 0) {
+          var parts = id.split('/');
+          return sb.from('series').select('data').eq('id', parts[0]).maybeSingle().then(function (sres) {
+            var s = check(sres);
+            if (s && matches(s.data, parts[1])) return { item: occurrence(s.data, parts[1]), stored: false };
+            throw new UT.ApiError('notfound', 'המשימה לא נמצאה.');
+          });
+        }
+        throw new UT.ApiError('notfound', 'המשימה לא נמצאה.');
+      });
+    }
+    function conflict() { return new UT.ApiError('conflict', 'המשימה השתנתה. יש לרענן ולנסות שוב.'); }
+    function commit(id, fields, version, creating, editor) {
+      var actor = editor ? editor.name : actorName || 'ללא שם';
+      var loaded = creating
+        ? Promise.resolve({ item: { id: id, history: [], etag: 0, status: S.PENDING, description: '', time: '', notes: '', assignees: '', doneBy: '', wagon: null, doneAt: null }, stored: false })
+        : read(id);
+      return loaded.then(function (got) {
+        var item = got.item;
+        if (item.etag !== version) throw conflict();
+        var changes = [];
+        Object.keys(fields).forEach(function (field) {
+          var before = item[field], after = fields[field];
+          if (field === 'doneAt' && after) after = new Date(after).getTime();
+          if (before !== after && !(before == null && (after == null || after === ''))) {
+            changes.push({ field: field, before: before, after: after });
+            item[field] = after;
+          }
+        });
+        if (!creating && !changes.length) return item;
+        var entry = { actor: actor, at: Date.now(), created: creating, changes: changes };
+        if (editor) entry.personalNumber = editor.number;
+        item.history = (item.history || []).concat([entry]);
+        item.etag = version + 1;
+        var row = { id: String(item.id), key: item.key, status: item.status, data: item, etag: item.etag, updated_at: new Date().toISOString() };
+        var q = got.stored
+          ? sb.from('tasks').update(row).eq('id', row.id).eq('etag', version).select('id')
+          : sb.from('tasks').insert(row).select('id');
+        return q.then(function (res) {
+          if (res.error) { if (res.error.code === '23505') throw conflict(); throw fail(res.error); }
+          if (!res.data || !res.data.length) throw conflict();
+          return item;
+        });
+      });
+    }
+    return {
+      setActor: function (n) { actorName = n; },
+      getDay: function (key) { return tasksForDate(key, false); },
+      getOlderOpen: function (key) { return tasksForDate(key, true); },
+      getItem: function (id) { return read(id).then(function (g) { return g.item; }); },
+      createItem: function (fields, repeat, until) {
+        if (repeat) {
+          var series = { id: crypto.randomUUID(), fields: fields, repeat: repeat, until: until || '', actor: actorName || 'ללא שם', at: Date.now() };
+          return sb.from('series').insert({ id: series.id, data: series }).then(function (res) { check(res); return occurrence(series, fields.key); });
+        }
+        var id = Date.now() * 1024 + crypto.getRandomValues(new Uint32Array(1))[0] % 1024;
+        return commit(id, fields, 0, true);
+      },
+      updateItem: function (id, fields, version, editor) { return commit(id, fields, version, false, editor); },
+      deleteItem: function (id, item) {
+        var sid = String(id);
+        if (sid.indexOf('/') > 0) {
+          /* מופע של משימה חוזרת: נשמר סימון "נמחק" כדי שלא יופיע שוב */
+          var data = Object.assign({}, item, { deleted: true });
+          return sb.from('tasks').upsert({ id: sid, key: item.key, status: DELETED, data: data, etag: (item.etag || 1) + 1 })
+            .then(function (res) { check(res); });
+        }
+        return sb.from('tasks').delete().eq('id', sid).select('id').then(function (res) {
+          if (!check(res).length) throw new UT.ApiError('forbidden', 'המשימה לא נמחקה. רק מנהל יכול למחוק משימות.');
+        });
+      },
+      deleteSeries: function (seriesId) {
+        return sb.from('series').delete().eq('id', seriesId).select('id').then(function (res) {
+          if (!check(res).length) throw new UT.ApiError('forbidden', 'המשימה לא נמחקה. רק מנהל יכול למחוק משימות.');
+          return sb.from('tasks').delete().like('id', seriesId + '/%');
+        }).then(function (res) { check(res); });
+      }
+    };
+  }
+
+  /* ---------- הפעלה ---------- */
+  var started = false, mounted = null, channel = null;
+  function start(session) {
+    if (started || !session) return;
+    started = true;
+    hostEl.textContent = '';
+    hostEl.appendChild(h('p.ut-state', 'טוען…'));
+    var store = makeStore(), api = makeApi(), me = null;
+    sb.from('profiles').select('id,username,display_name,is_admin').eq('id', session.user.id).maybeSingle().then(function (res) {
+      me = check(res);
+      if (!me) throw new Error('למשתמש הזה אין פרופיל במערכת. פנה למנהל.');
+      api.setActor(me.display_name);
+      return Promise.all([store.loadRoster(), store.loadAlerts(), store.loadUsers()]);
+    }).then(function () {
+      var timers = {};
+      function later(kind, fn) {
+        clearTimeout(timers[kind]);
+        timers[kind] = setTimeout(function () { fn().then(function () { store.emit(kind); }); }, 400);
+      }
+      channel = sb.channel('team52-changes')
+        .on('postgres_changes', { event: '*', schema: 'public' }, function (p) {
+          if (p.table === 'roster') later('roster', store.loadRoster);
+          else if (p.table === 'alerts') later('alerts', store.loadAlerts);
+          else if (p.table === 'profiles') later('users', store.loadUsers);
+          else later('tasks', function () { return Promise.resolve(); });
+        })
+        .subscribe();
+      hostEl.textContent = '';
+      mounted = UT.mount(hostEl, {
+        api: api, store: store, me: me,
+        timeZone: 'Asia/Jerusalem',
+        actor: function () { return me.display_name; },
+        changeActor: function () {},
+        users: function () { return store.users; },
+        reloadUsers: function () { return store.loadUsers().then(function () { store.emit('users'); }); },
+        changePassword: function (pw) { return sb.auth.updateUser({ password: pw }).then(function (res) { if (res.error) throw fail(res.error); }); },
+        signOut: function () {
+          sb.auth.signOut().then(function () { location.hash = ''; location.reload(); });
+        },
+        admin: {
+          createUser: function (u, pw, name, isAdmin) {
+            return sb.rpc('admin_create_user', { p_username: u, p_password: pw, p_display_name: name, p_is_admin: isAdmin }).then(check);
+          },
+          deleteUser: function (id) { return sb.rpc('admin_delete_user', { p_id: id }).then(check); },
+          setPassword: function (id, pw) { return sb.rpc('admin_set_password', { p_id: id, p_password: pw }).then(check); },
+          setRole: function (id, isAdmin) { return sb.rpc('admin_set_role', { p_id: id, p_is_admin: isAdmin }).then(check); }
+        }
+      });
+    }).catch(function (err) {
+      started = false;
+      sb.auth.signOut();
+      showLogin('הכניסה נכשלה. ' + hebrewError(err));
+    });
+  }
+
+  sb.auth.getSession().then(function (res) {
+    if (res.data && res.data.session) start(res.data.session);
+    else showLogin();
+  });
+  sb.auth.onAuthStateChange(function (event) {
+    if (event === 'SIGNED_OUT' && started) location.reload();
+  });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+
+</script></body></html>
