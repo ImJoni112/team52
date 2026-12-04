@@ -1377,8 +1377,14 @@ window.UT_WAGON_IMAGE = "";
     function wagonFigure(item) {
       return item.wagon ? h('figure.ut-wagon-fig', wagonPic(), h('figcaption.ut-wagon-cap', 'קרון ' + item.wagon)) : null;
     }
+    /* שיוך רק למשתמשים רשומים: שמות שאינם משתמשים לא מוצגים */
+    function userNamesOf(text) {
+      var names = options.users().map(function (u) { return u.display_name; });
+      return (text || '').split(/\s*,\s*/).filter(function (n) { return n && names.indexOf(n) >= 0; });
+    }
     function assigneesLine(item) {
-      return item.assignees ? h('p.ut-assignees', 'מיועד: ' + item.assignees) : null;
+      var list = userNamesOf(item.assignees);
+      return list.length ? h('p.ut-assignees', 'מיועד: ' + list.join(', ')) : null;
     }
     function wagonPicker(d) {
       var tiles = [], max = Math.max(wagonCount, d.wagon || 0);
@@ -1803,7 +1809,7 @@ window.UT_WAGON_IMAGE = "";
 
     /* שיוך משימה לאנשים: מנהל בוחר מתוך רשימת המשתמשים, משתמש רגיל רואה בלבד */
     function assigneePicker(d, textInput) {
-      var current = (d.assignees || '').split(/\s*,\s*/).filter(Boolean);
+      var current = userNamesOf(d.assignees);
       if (!isAdmin()) {
         var personalNew = d.mode === 'new' && current.length === 1 && current[0] === myName();
         return h('div.ut-field', h('span.ut-label', 'מיועד למשימה'),
@@ -1811,9 +1817,9 @@ window.UT_WAGON_IMAGE = "";
             : current.length ? current.join(', ') : 'לא שויך לאף אחד. רק מנהל יכול לשייך משימות.'));
       }
       var names = options.users().map(function (u) { return u.display_name; });
-      var extra = current.filter(function (n) { return names.indexOf(n) < 0; });
+      current = userNamesOf(d.assignees);
       function toggle(name) {
-        var list = (d.assignees || '').split(/\s*,\s*/).filter(Boolean);
+        var list = userNamesOf(d.assignees);
         var i = list.indexOf(name);
         if (i >= 0) list.splice(i, 1); else list.push(name);
         d.assignees = list.join(', ');
@@ -1822,7 +1828,7 @@ window.UT_WAGON_IMAGE = "";
       return h('div.ut-field',
         h('span.ut-label', { id: uid + '-assign-label' }, 'שיוך למשתמשים (אופציונלי)'),
         h('div.ut-people', { role: 'group', 'aria-labelledby': uid + '-assign-label' },
-          names.concat(extra).map(function (n) {
+          names.map(function (n) {
             var on = current.indexOf(n) >= 0;
             return h('button.ut-person', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: d.saving, 'data-fk': 'person-' + n,
               onclick: function () { toggle(n); } }, on ? '✓ ' + n : n);
@@ -1949,6 +1955,7 @@ window.UT_WAGON_IMAGE = "";
       if (key !== base.key) changes.key = key;
       if ((d.time || '') !== (base.time || '')) changes.time = d.time || '';
       if ((d.wagon || null) !== (base.wagon || null)) changes.wagon = d.wagon || null;
+      if (isAdmin()) d.assignees = userNamesOf(d.assignees).join(', ');
       if (d.assignees.trim() !== (base.assignees || '')) changes.assignees = d.assignees.trim();
       if (!Object.keys(changes).length) { closeDialog(); return; }
       d.saving = true; renderDialog();
