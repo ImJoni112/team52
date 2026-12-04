@@ -49,6 +49,9 @@
 <style>
 /* מסך התחברות, חשבון ומשתמשים */
 .ut-login { max-width: 420px; margin: 8vh auto 0; }
+.ut-app .ut-head { position: relative; }
+.ut-settings-btn { position: absolute; top: 14px; left: 16px; }
+@media (max-width: 720px) { .ut-settings-btn { top: 12px; left: 12px; } .ut-head-brand { padding-left: 52px; } }
 .ut-login .ut-head { margin-bottom: 20px; }
 .ut-login-form { background: var(--ut-surface); border: 1px solid var(--ut-line); border-radius: 12px; padding: 20px; }
 .ut-account { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--ut-muted); font-size: 14px; }
@@ -1004,7 +1007,8 @@ window.UT_WAGON_IMAGE = "";
             h('p.ut-account',
               UT.icon('user'), h('strong', myName()),
               isAdmin() && h('span.ut-admin-badge', 'מנהל'),
-              h('button.ut-btn.ut-btn-icon', { type: 'button', 'data-fk': 'settings', 'aria-label': 'הגדרות', title: 'הגדרות', onclick: openSettings }, UT.icon('settings'))))),
+              null))),
+        h('button.ut-btn.ut-btn-icon.ut-settings-btn', { type: 'button', 'data-fk': 'settings', 'aria-label': 'הגדרות', title: 'הגדרות', onclick: openSettings }, UT.icon('settings')),
         h('div.ut-head-actions',
           h('nav.ut-pages', { 'aria-label': 'מעבר בין עמודים' },
             pageLink('tasks', 'משימות', 'note'),
