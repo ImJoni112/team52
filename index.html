@@ -731,7 +731,7 @@ window.UT_WAGON_IMAGE = "";
     var userMessage = '';
 
     var state = {
-      mineOnly: false,
+      view: viewFromLocation(),
       page: pageFromLocation(),
       dayKey: D.todayKey(tz, nowFn()),
       items: [], loading: true, error: null,
@@ -765,15 +765,19 @@ window.UT_WAGON_IMAGE = "";
     function pageFromLocation() {
       var h = root.location.hash;
       if (h === '#users' && isAdmin()) return 'users';
-      return h === '#roster' ? 'roster' : h === '#alerts' ? 'alerts' : 'tasks';
+      if (h === '#roster' && isAdmin()) return 'roster';
+      return h === '#alerts' ? 'alerts' : 'tasks';
     }
+    /* בעמוד המשימות יש שתי תצוגות: כל המשימות, או המשימות האישיות שלי */
+    function viewFromLocation() { return root.location.hash === '#personal' ? 'personal' : 'all'; }
     function onPageChange() {
-      var page = pageFromLocation();
-      if (page === state.page) return;
+      var page = pageFromLocation(), view = viewFromLocation();
+      if (page === state.page && view === state.view) return;
       closeDialog();
       hideToast();
       state.menuOpen = null;
       state.page = page;
+      state.view = view;
       remHost.hidden = true;
       remAnnouncement.textContent = '';
       render();
@@ -994,7 +998,7 @@ window.UT_WAGON_IMAGE = "";
           h('img.ut-head-logo', { src: unitLogo, alt: 'סמל היחידה', width: 68, height: 68 }),
           h('div.ut-head-text',
             h('h1.ut-title', 'משימות תחנות 52'),
-            h('p.ut-sub', state.page === 'roster' ? 'סידור משמרות שבועי' : state.page === 'users' ? 'ניהול משתמשים' : alertsPage ? 'התראות כלליות' : 'משימות לפי יום'),
+            h('p.ut-sub', state.page === 'roster' ? 'סידור משמרות שבועי' : state.page === 'users' ? 'ניהול משתמשים' : alertsPage ? 'התראות ותזכורות' : state.view === 'personal' ? 'המשימות האישיות שלי' : 'משימות לפי יום'),
             h('p.ut-account',
               UT.icon('user'), h('strong', myName()),
               isAdmin() && h('span.ut-admin-badge', 'מנהל'),
@@ -1003,8 +1007,9 @@ window.UT_WAGON_IMAGE = "";
         h('div.ut-head-actions',
           h('nav.ut-pages', { 'aria-label': 'מעבר בין עמודים' },
             pageLink('tasks', 'משימות', 'note'),
+            pageLink('personal', 'משימות אישיות', 'check'),
             pageLink('alerts', 'התראות', 'bell'),
-            pageLink('roster', 'סידור משמרות', 'calendar'),
+            isAdmin() && pageLink('roster', 'סידור משמרות', 'calendar'),
             isAdmin() && pageLink('users', 'משתמשים', 'user')),
           state.page !== 'roster' && state.page !== 'users' && h('button.ut-btn.ut-btn-primary.ut-new',
             { type: 'button', 'data-fk': 'new', onclick: alertsPage ? openNewAlert : openNew },
@@ -1108,8 +1113,10 @@ window.UT_WAGON_IMAGE = "";
     }
 
     function pageLink(page, label, icon) {
+      var current = page === 'personal' ? state.page === 'tasks' && state.view === 'personal'
+        : page === 'tasks' ? state.page === 'tasks' && state.view === 'all' : state.page === page;
       return h('a.ut-page-link', {
-        href: '#' + page, 'aria-current': state.page === page ? 'page' : null, 'data-fk': 'nav-' + page
+        href: '#' + page, 'aria-current': current ? 'page' : null, 'data-fk': 'nav-' + page
       }, UT.icon(icon), label);
     }
 
@@ -1191,12 +1198,18 @@ window.UT_WAGON_IMAGE = "";
             type: 'date', value: state.dayKey, 'aria-label': 'בחירת תאריך', 'data-fk': 'datepick',
             onchange: function (e) { if (D.isValidKey(e.target.value)) goTo(e.target.value); }
           }),
-          h('button.ut-btn.ut-today', { type: 'button', onclick: goToday }, 'היום'),
-          h('button.ut-btn' + (state.mineOnly ? '.ut-btn-primary' : ''), { type: 'button', 'aria-pressed': state.mineOnly ? 'true' : 'false', 'data-fk': 'mine',
-            onclick: function () { state.mineOnly = !state.mineOnly; render(); } }, 'המשימות שלי')));
+          h('button.ut-btn.ut-today', { type: 'button', onclick: goToday }, 'היום')));
     }
+    /* משימה אישית = שויכה למשתמש אחד בלבד. היא מופיעה רק בעמוד האישי שלו (והמנהל רואה הכול) */
     function visibleItems() {
-      return state.mineOnly ? state.items.filter(isMine) : state.items;
+      var myId = options.me && options.me.id;
+      if (state.view === 'personal') return state.items.filter(function (i) { return i.personalFor && i.personalFor === myId; });
+      if (isAdmin()) return state.items;
+      return state.items.filter(function (i) { return !i.personalFor; });
+    }
+    function personalName(item) {
+      var u = options.users().filter(function (x) { return x.id === item.personalFor; })[0];
+      return u ? u.display_name : '';
     }
 
     function summary() {
@@ -1305,6 +1318,7 @@ window.UT_WAGON_IMAGE = "";
           h('div.ut-task-head',
             h('h4.ut-task-title', item.title),
             isMine(item) && h('span.ut-chip.ut-mine', 'מיועד אליך'),
+            item.personalFor && isAdmin() && state.view !== 'personal' && h('span.ut-chip.ut-chip-pending', 'אישית: ' + personalName(item)),
             h('span.ut-chip.ut-chip-' + cls, cls === 'done' ? [UT.icon('check'), chipText] : chipText)),
           cls !== 'done' && item.key && dueAt(item) <= nowFn() ? h('span.ut-chip.ut-late', overdueText(item)) : null,
           item.repeat && h('span.ut-chip', 'משימה חוזרת'),
@@ -1463,24 +1477,66 @@ window.UT_WAGON_IMAGE = "";
       var now = nowFn();
       var upcoming = state.alerts.filter(function (a) { return a.at > now; }).sort(function (a, b) { return a.at - b.at; });
       state.nextAlertAt = upcoming.length ? upcoming[0].at : Infinity;
-      return h('section.ut-section', { 'aria-labelledby': uid + '-alerts-title' },
+      return h('div',
+        pushSection(),
+        h('section.ut-section', { 'aria-labelledby': uid + '-alerts-title' },
         h('h2.ut-section-title', { id: uid + '-alerts-title' }, 'התראות קרובות'),
-        h('p.ut-alert-intro', 'התזכורות מופיעות בעמוד הזה 30 ו־10 דקות לפני המועד שנקבע.'),
+        h('p.ut-alert-intro', isAdmin()
+          ? 'תזכורת אישית מגיעה רק אליך. התראה לכולם מגיעה לכל המשתמשים. ההתראות מופיעות 30 ו־10 דקות לפני המועד ובזמן עצמו.'
+          : 'כאן אפשר לקבוע תזכורות אישיות (רק אתה תראה אותן) ולראות התראות שהמנהל שלח לכולם. ההתראות מופיעות 30 ו־10 דקות לפני המועד ובזמן עצמו.'),
         state.alertStorageError && h('p.ut-error', { role: 'alert' }, 'אירעה שגיאה בגישה להתראות. בדוק את החיבור לאינטרנט.'),
         upcoming.length
           ? h('ul.ut-list.ut-alert-list', upcoming.map(alertItem))
-          : h('div.ut-empty.ut-alert-list', 'אין התראות מתוכננות.'));
+          : h('div.ut-empty.ut-alert-list', 'אין התראות מתוכננות.')));
+    }
+    function canCancelAlert(a) {
+      return a.owner === options.me.id || (isAdmin() && a.scope !== 'personal');
     }
     function alertItem(a) {
+      var personal = a.scope === 'personal';
       return h('li.ut-task',
         h('div.ut-task-body', h('div.ut-task-text',
-          h('h3.ut-task-title', a.title),
+          h('div.ut-task-head', h('h3.ut-task-title', a.title),
+            h('span.ut-chip' + (personal ? '.ut-chip-pending' : '.ut-mine'), personal ? 'תזכורת אישית' : 'התראה לכולם')),
           h('div.ut-task-when', D.formatLong(a.key), h('span.ut-when-time', { dir: 'ltr' }, a.time)),
+          !personal && a.ownerName && h('p.ut-sub', 'נשלחה על ידי ' + a.ownerName),
           a.description && h('p.ut-task-desc', a.description))),
-        h('button.ut-btn', {
+        canCancelAlert(a) && h('button.ut-btn', {
           type: 'button', 'aria-label': 'בטל התראה ' + a.title, onclick: function () { cancelAlert(a.id); }
         }, 'בטל התראה'));
     }
+
+    /* ---------- התראות לטלפון ---------- */
+    var pushInfo = { checked: false };
+    function refreshPush() {
+      options.push.status().then(function (s) { pushInfo = s; pushInfo.checked = true; if (state.page === 'alerts') render(); });
+    }
+    function pushSection() {
+      var s = pushInfo, text, button = null;
+      if (!s.checked) text = 'בודק אם הטלפון מקבל התראות…';
+      else if (s.iosNeedsInstall) text = 'באייפון, התראות לטלפון עובדות רק כשהאפליקציה מותקנת: Safari ← שיתוף ← "הוסף למסך הבית", ואז פותחים אותה מהסמל ומפעילים כאן.';
+      else if (!s.supported) text = 'הדפדפן הזה לא תומך בהתראות לטלפון. ההתראות יופיעו רק כשהאפליקציה פתוחה.';
+      else if (s.permission === 'denied') text = 'ההתראות חסומות בהגדרות הטלפון לאתר הזה. כדי לקבל אותן, יש לאפשר התראות בהגדרות הדפדפן או הטלפון.';
+      else if (s.subscribed) {
+        text = 'המכשיר הזה מקבל התראות לטלפון, גם כשהאפליקציה סגורה.';
+        button = h('button.ut-btn', { type: 'button', onclick: function () {
+          s.busy = true; render();
+          options.push.test().then(function () { showPushMsg('נשלחה התראת בדיקה. היא אמורה להגיע תוך כמה שניות.'); },
+            function (err) { showPushMsg('שליחת הבדיקה נכשלה. ' + err.message); });
+        } }, 'שלח התראת בדיקה');
+      } else {
+        text = 'הפעל כדי לקבל את ההתראות והתזכורות כהודעה בטלפון, גם כשהאפליקציה סגורה.';
+        button = h('button.ut-btn.ut-btn-primary', { type: 'button', disabled: !!s.busy, onclick: function () {
+          s.busy = true; render();
+          options.push.enable().then(function () { refreshPush(); },
+            function (err) { s.busy = false; showPushMsg('ההפעלה נכשלה. ' + err.message); });
+        } }, UT.icon('bell'), s.busy ? 'מפעיל…' : 'הפעלת התראות בטלפון');
+      }
+      return h('section.ut-section.ut-summary.ut-shift-clock', { 'aria-label': 'התראות לטלפון' },
+        h('span', text), button, s.msg && h('p.ut-sub', { role: 'status', style: 'width:100%' }, s.msg));
+    }
+    function showPushMsg(msg) { pushInfo.busy = false; pushInfo.msg = msg; render(); }
+    refreshPush();
     function cancelAlert(id) {
       store.removeAlert(id).then(function () {
         syncAlerts(); render(); checkReminders();
@@ -1489,7 +1545,7 @@ window.UT_WAGON_IMAGE = "";
       });
     }
     function openNewAlert() {
-      openDialog({ mode: 'alert', title: '', description: '', key: D.todayKey(tz, nowFn()), time: '', returnFk: 'new' });
+      openDialog({ mode: 'alert', scope: 'personal', title: '', description: '', key: D.todayKey(tz, nowFn()), time: '', returnFk: 'new' });
     }
     function renderAlertDialog(d) {
       var headingId = uid + '-alert-dialog-title';
@@ -1508,7 +1564,14 @@ window.UT_WAGON_IMAGE = "";
           role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': headingId,
           onsubmit: function (e) { e.preventDefault(); saveAlert(d); }
         },
-        h('h2.ut-dialog-title', { id: headingId }, 'התראה חדשה'),
+        h('h2.ut-dialog-title', { id: headingId }, isAdmin() ? 'התראה חדשה' : 'תזכורת אישית חדשה'),
+        isAdmin() ? h('div.ut-field', h('span.ut-label', { id: uid + '-scope-label' }, 'למי ההתראה?'),
+          h('div.ut-people', { role: 'group', 'aria-labelledby': uid + '-scope-label' },
+            [['personal', 'רק אליי (תזכורת אישית)'], ['all', 'לכל המשתמשים']].map(function (o) {
+              return h('button.ut-person', { type: 'button', 'aria-pressed': d.scope === o[0] ? 'true' : 'false', 'data-fk': 'scope-' + o[0],
+                onclick: function () { d.scope = o[0]; renderDialog(); } }, d.scope === o[0] ? '✓ ' + o[1] : o[1]);
+            })))
+          : h('p.ut-sub', { style: 'margin-bottom:12px' }, 'התזכורת תגיע רק אליך.'),
         field('title', 'נושא ההתראה', 'text', true),
         field('description', 'פרטים (אופציונלי)', null, false),
         h('div.ut-fieldrow', field('key', 'תאריך', 'date', true), field('time', 'שעה', 'time', true)),
@@ -1528,7 +1591,8 @@ window.UT_WAGON_IMAGE = "";
         if (d.saving) return;
         var id = root.crypto && root.crypto.randomUUID ? root.crypto.randomUUID() : now + '-' + Math.random().toString(36).slice(2);
         d.saving = true; d.error = null;
-        store.addAlert({ id: id, title: title, description: d.description.trim(), key: d.key, time: d.time, at: at }).then(function () {
+        store.addAlert({ id: id, title: title, description: d.description.trim(), key: d.key, time: d.time, at: at,
+          scope: isAdmin() && d.scope === 'all' ? 'all' : 'personal', owner: options.me.id, ownerName: myName() }).then(function () {
           syncAlerts();
           closeDialog();
           render();
@@ -1554,7 +1618,7 @@ window.UT_WAGON_IMAGE = "";
         d.repeat && h('p.ut-sub','החזרה תתחיל ביום שנבחר, החל מהתאריך שהזנת. התזכורות יופיעו 30 ו־10 דקות לפני השעה שנקבעה.'));
     }
     function openNew() {
-      openDialog({ mode: 'new', weekday:new Date(state.dayKey).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key: state.dayKey, time: '', wagon: null, assignees: '', returnFk: 'new' });
+      openDialog({ mode: 'new', weekday:new Date(state.dayKey).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key: state.dayKey, time: '', wagon: null, assignees: state.view === 'personal' ? myName() : '', returnFk: 'new' });
     }
     function openDone(id, editing) {
       var item = findItem(id);
@@ -1710,8 +1774,10 @@ window.UT_WAGON_IMAGE = "";
     function assigneePicker(d, textInput) {
       var current = (d.assignees || '').split(/\s*,\s*/).filter(Boolean);
       if (!isAdmin()) {
+        var personalNew = d.mode === 'new' && current.length === 1 && current[0] === myName();
         return h('div.ut-field', h('span.ut-label', 'מיועד למשימה'),
-          h('p.ut-sub', current.length ? current.join(', ') : 'לא שויך לאף אחד. רק מנהל יכול לשייך משימות.'));
+          h('p.ut-sub', personalNew ? 'משימה אישית שלך. רק אתה והמנהל תראו אותה.'
+            : current.length ? current.join(', ') : 'לא שויך לאף אחד. רק מנהל יכול לשייך משימות.'));
       }
       var names = options.users().map(function (u) { return u.display_name; });
       var extra = current.filter(function (n) { return names.indexOf(n) < 0; });
@@ -1730,7 +1796,7 @@ window.UT_WAGON_IMAGE = "";
             return h('button.ut-person', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: d.saving, 'data-fk': 'person-' + n,
               onclick: function () { toggle(n); } }, on ? '✓ ' + n : n);
           })),
-        h('p.ut-sub', 'המשימה תסומן "מיועד אליך" אצל מי שנבחר, והוא יוכל לסנן אותה עם "המשימות שלי".'));
+        h('p.ut-sub', 'שיוך לאדם אחד בלבד הופך את המשימה לאישית: היא תופיע רק אצלו, בעמוד "משימות אישיות", ואצלך. שיוך לכמה אנשים משאיר אותה ברשימה הכללית.'));
     }
 
     function renderDoneDialog(d, f) {
@@ -1944,7 +2010,7 @@ window.UT_WAGON_IMAGE = "";
         active = active.filter(function (r) { return r.id !== item.id; });
         var reminder = {
           id: item.id, key: item.key, time: item.time, title: item.title,
-          at: item.at, kind: kind
+          at: item.at, kind: kind, scope: item.scope
         };
         active.push(reminder);
         fresh.push(reminder);
@@ -1988,7 +2054,7 @@ window.UT_WAGON_IMAGE = "";
           h('span.ut-reminder-bell', UT.icon('bell')),
           h('div',
             h('div.ut-reminder-head',
-              h('span', page === 'tasks' ? 'תזכורת למשימה' : 'התראה כללית'),
+              h('span', page === 'tasks' ? 'תזכורת למשימה' : r.scope === 'personal' ? 'תזכורת אישית' : 'התראה כללית'),
               h('span.ut-reminder-countdown', { 'data-due': r.at }, countdownText(r.at, now))),
             h('p.ut-reminder-title', r.title),
             h('div.ut-reminder-meta',
@@ -2172,7 +2238,7 @@ window.UT_WAGON_IMAGE = "";
         });
       },
       addAlert: function (a) {
-        return sb.from('alerts').insert({ id: a.id, at: a.at, data: a }).then(function (res) {
+        return sb.from('alerts').insert({ id: a.id, at: a.at, data: a, scope: a.scope, owner: a.owner }).then(function (res) {
           check(res);
           store.alerts = store.alerts.filter(function (x) { return x.id !== a.id; }).concat([a]);
         });
@@ -2193,7 +2259,7 @@ window.UT_WAGON_IMAGE = "";
   }
 
   /* ---------- משימות ---------- */
-  function makeApi() {
+  function makeApi(personalForOf) {
     var actorName = '';
     function seriesList() {
       return sb.from('series').select('data').then(function (res) { return check(res).map(function (r) { return r.data; }); });
@@ -2203,7 +2269,8 @@ window.UT_WAGON_IMAGE = "";
     }
     function occurrence(series, key) {
       return Object.assign({ id: series.id + '/' + key, etag: 1, status: S.PENDING, notes: '', doneBy: '', doneAt: null,
-        history: [{ created: true, actor: series.actor, at: series.at, changes: [] }] }, series.fields, { key: key, repeat: series.repeat });
+        history: [{ created: true, actor: series.actor, at: series.at, changes: [] }] }, series.fields,
+        { key: key, repeat: series.repeat, personalFor: personalForOf(series.fields.assignees) });
     }
     function matches(series, key) {
       var start = series.fields.key;
@@ -2268,7 +2335,9 @@ window.UT_WAGON_IMAGE = "";
         if (editor) entry.personalNumber = editor.number;
         item.history = (item.history || []).concat([entry]);
         item.etag = version + 1;
-        var row = { id: String(item.id), key: item.key, status: item.status, data: item, etag: item.etag, updated_at: new Date().toISOString() };
+        item.personalFor = personalForOf(item.assignees);
+        var row = { id: String(item.id), key: item.key, status: item.status, data: item, etag: item.etag,
+          personal_for: item.personalFor, updated_at: new Date().toISOString() };
         var q = got.stored
           ? sb.from('tasks').update(row).eq('id', row.id).eq('etag', version).select('id')
           : sb.from('tasks').insert(row).select('id');
@@ -2287,7 +2356,8 @@ window.UT_WAGON_IMAGE = "";
       createItem: function (fields, repeat, until) {
         if (repeat) {
           var series = { id: crypto.randomUUID(), fields: fields, repeat: repeat, until: until || '', actor: actorName || 'ללא שם', at: Date.now() };
-          return sb.from('series').insert({ id: series.id, data: series }).then(function (res) { check(res); return occurrence(series, fields.key); });
+          return sb.from('series').insert({ id: series.id, data: series, personal_for: personalForOf(fields.assignees) })
+            .then(function (res) { check(res); return occurrence(series, fields.key); });
         }
         var id = Date.now() * 1024 + crypto.getRandomValues(new Uint32Array(1))[0] % 1024;
         return commit(id, fields, 0, true);
@@ -2298,7 +2368,7 @@ window.UT_WAGON_IMAGE = "";
         if (sid.indexOf('/') > 0) {
           /* מופע של משימה חוזרת: נשמר סימון "נמחק" כדי שלא יופיע שוב */
           var data = Object.assign({}, item, { deleted: true });
-          return sb.from('tasks').upsert({ id: sid, key: item.key, status: DELETED, data: data, etag: (item.etag || 1) + 1 })
+          return sb.from('tasks').upsert({ id: sid, key: item.key, status: DELETED, data: data, etag: (item.etag || 1) + 1, personal_for: item.personalFor || null })
             .then(function (res) { check(res); });
         }
         return sb.from('tasks').delete().eq('id', sid).select('id').then(function (res) {
@@ -2314,6 +2384,66 @@ window.UT_WAGON_IMAGE = "";
     };
   }
 
+  /* ---------- התראות לטלפון (Web Push) ---------- */
+  var FN_URL = SUPABASE_URL + '/functions/v1/send-reminders';
+  function callFn(body) {
+    return sb.auth.getSession().then(function (res) {
+      var token = res.data && res.data.session ? res.data.session.access_token : '';
+      return fetch(FN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, 'x-user-token': token },
+        body: JSON.stringify(body) });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || j.error) throw new Error(j.error || ('שגיאת שרת ' + r.status));
+        return j;
+      });
+    });
+  }
+  function b64ToBytes(s) {
+    var pad = '='.repeat((4 - s.length % 4) % 4);
+    var raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, function (c) { return c.charCodeAt(0); });
+  }
+  var isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var push = {
+    supported: function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; },
+    registration: function () { return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }); },
+    status: function () {
+      if (isIos && !standalone) return Promise.resolve({ iosNeedsInstall: true });
+      if (!push.supported()) return Promise.resolve({ supported: false });
+      return push.registration().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+        return { supported: true, permission: Notification.permission, subscribed: !!sub && Notification.permission === 'granted' };
+      }, function () { return { supported: false }; });
+    },
+    enable: function () {
+      return Notification.requestPermission().then(function (perm) {
+        if (perm !== 'granted') throw new Error('לא ניתן אישור להתראות.');
+        return Promise.all([push.registration(), callFn({ action: 'key' })]);
+      }).then(function (r) {
+        var reg = r[0], key = r[1].publicKey;
+        return reg.pushManager.getSubscription().then(function (old) {
+          return old ? old.unsubscribe() : null;
+        }).then(function () {
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+        });
+      }).then(function (sub) {
+        return sb.auth.getUser().then(function (u) {
+          return sb.from('push_subs').upsert({ endpoint: sub.endpoint, user_id: u.data.user.id, sub: sub.toJSON() });
+        });
+      }).then(check);
+    },
+    test: function () { return callFn({ action: 'test' }); },
+    unsubscribe: function () {
+      if (!push.supported()) return Promise.resolve();
+      return navigator.serviceWorker.getRegistration().then(function (reg) {
+        return reg ? reg.pushManager.getSubscription() : null;
+      }).then(function (sub) {
+        if (!sub) return;
+        return sb.from('push_subs').delete().eq('endpoint', sub.endpoint).then(function () { return sub.unsubscribe(); });
+      });
+    }
+  };
+
   /* ---------- הפעלה ---------- */
   var started = false, mounted = null, channel = null;
   function start(session) {
@@ -2321,7 +2451,14 @@ window.UT_WAGON_IMAGE = "";
     started = true;
     hostEl.textContent = '';
     hostEl.appendChild(h('p.ut-state', 'טוען…'));
-    var store = makeStore(), api = makeApi(), me = null;
+    var store = makeStore(), me = null;
+    /* שיוך לאדם אחד בלבד (שהוא משתמש במערכת) = משימה אישית שלו */
+    var api = makeApi(function (assignees) {
+      var list = (assignees || '').split(/\s*,\s*/).filter(Boolean);
+      if (list.length !== 1) return null;
+      var u = store.users.filter(function (x) { return x.display_name === list[0]; })[0];
+      return u ? u.id : null;
+    });
     sb.from('profiles').select('id,username,display_name,is_admin').eq('id', session.user.id).maybeSingle().then(function (res) {
       me = check(res);
       if (!me) throw new Error('למשתמש הזה אין פרופיל במערכת. פנה למנהל.');
@@ -2351,8 +2488,11 @@ window.UT_WAGON_IMAGE = "";
         reloadUsers: function () { return store.loadUsers().then(function () { store.emit('users'); }); },
         changePassword: function (pw) { return sb.auth.updateUser({ password: pw }).then(function (res) { if (res.error) throw fail(res.error); }); },
         signOut: function () {
-          sb.auth.signOut().then(function () { location.hash = ''; location.reload(); });
+          /* מכשיר שמתנתק מפסיק לקבל התראות של המשתמש הזה */
+          push.unsubscribe().catch(function () {}).then(function () { return sb.auth.signOut(); })
+            .then(function () { location.hash = ''; location.reload(); });
         },
+        push: push,
         admin: {
           createUser: function (u, pw, name, isAdmin) {
             return sb.rpc('admin_create_user', { p_username: u, p_password: pw, p_display_name: name, p_is_admin: isAdmin }).then(check);

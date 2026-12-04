@@ -1,5 +1,5 @@
-/* קובץ שירות פשוט: מאפשר התקנה כאפליקציה ושומר עותק של קבצי האפליקציה. הנתונים תמיד מגיעים מהשרת. */
-const CACHE = 'team52-v2';
+/* קובץ שירות: מאפשר התקנה כאפליקציה, שומר עותק של קבצי האפליקציה ומציג התראות שמגיעות מהשרת. הנתונים תמיד מגיעים מהשרת. */
+const CACHE = 'team52-v3';
 const FILES = ['./', 'index.html', 'supabase.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -15,4 +15,27 @@ self.addEventListener('fetch', e => {
     caches.open(CACHE).then(c => c.put(e.request, copy));
     return res;
   }).catch(() => caches.match(e.request)));
+});
+
+/* התראה שהגיעה מהשרת: מוצגת בטלפון גם כשהאפליקציה סגורה */
+self.addEventListener('push', e => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch (_) { data = { title: 'משימות תחנות 52', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(data.title || 'משימות תחנות 52', {
+    body: data.body || '',
+    tag: data.tag,
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
+    lang: 'he',
+    dir: 'rtl',
+    data: { url: data.url || './#alerts' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const target = new URL(e.notification.data && e.notification.data.url || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if ('focus' in c) { c.navigate(target).catch(() => {}); return c.focus(); } }
+    return self.clients.openWindow(target);
+  }));
 });
