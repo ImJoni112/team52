@@ -2469,14 +2469,29 @@ window.UT_WAGON_IMAGE = "";
       }).then(check);
     },
     test: function () { return callFn({ action: 'test' }); },
+    /* בהתנתקות: מנתקים את המכשיר מהמשתמש בשרת, אבל שומרים את ההרשאה בטלפון */
     unsubscribe: function () {
       if (!push.supported()) return Promise.resolve();
       return navigator.serviceWorker.getRegistration().then(function (reg) {
         return reg ? reg.pushManager.getSubscription() : null;
       }).then(function (sub) {
         if (!sub) return;
-        return sb.from('push_subs').delete().eq('endpoint', sub.endpoint).then(function () { return sub.unsubscribe(); });
+        return sb.from('push_subs').delete().eq('endpoint', sub.endpoint);
       });
+    },
+    /* אחרי התחברות: אם הטלפון כבר אישר התראות, מחברים אותו למשתמש שנכנס בלי לשאול שוב */
+    relink: function (userId) {
+      if ((isIos && !standalone) || !push.supported() || Notification.permission !== 'granted') return Promise.resolve(false);
+      return push.registration().then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) return sub;
+          return callFn({ action: 'key' }).then(function (k) {
+            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(k.publicKey) });
+          });
+        });
+      }).then(function (sub) {
+        return sb.from('push_subs').upsert({ endpoint: sub.endpoint, user_id: userId, sub: sub.toJSON() }).then(check);
+      }).then(function () { return true; });
     }
   };
 
@@ -2514,6 +2529,7 @@ window.UT_WAGON_IMAGE = "";
           else later('tasks', function () { return Promise.resolve(); });
         })
         .subscribe();
+      push.relink(me.id).catch(function () {});
       hostEl.textContent = '';
       mounted = UT.mount(hostEl, {
         api: api, store: store, me: me,
