@@ -647,7 +647,8 @@ window.UT_WAGON_IMAGE = "";
     edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
     close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
-    logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'
+    logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
   };
   UT.icon = function (name) {
     var s = document.createElementNS(SVG_NS, 'svg');
@@ -1003,8 +1004,7 @@ window.UT_WAGON_IMAGE = "";
             h('p.ut-account',
               UT.icon('user'), h('strong', myName()),
               isAdmin() && h('span.ut-admin-badge', 'מנהל'),
-              h('button.ut-btn.ut-btn-link', { type: 'button', 'data-fk': 'pw', onclick: openPassword }, 'החלפת סיסמה'),
-              h('button.ut-btn.ut-btn-link', { type: 'button', 'data-fk': 'logout', onclick: function () { options.signOut(); } }, UT.icon('logout'), 'התנתקות')))),
+              h('button.ut-btn.ut-btn-icon', { type: 'button', 'data-fk': 'settings', 'aria-label': 'הגדרות', title: 'הגדרות', onclick: openSettings }, UT.icon('settings'))))),
         h('div.ut-head-actions',
           h('nav.ut-pages', { 'aria-label': 'מעבר בין עמודים' },
             pageLink('tasks', 'משימות', 'note'),
@@ -1017,9 +1017,54 @@ window.UT_WAGON_IMAGE = "";
             UT.icon('plus'), alertsPage ? 'התראה חדשה' : 'משימה חדשה')));
     }
 
+    /* ---------- הגדרות: התראות לטלפון, החלפת סיסמה, התנתקות ---------- */
+    function openSettings() {
+      openDialog({ mode: 'settings', returnFk: 'settings' });
+      refreshPush();
+    }
+    function renderSettingsDialog(d) {
+      var tid = uid + '-settings-title';
+      var s = pushInfo, status, btn = null;
+      if (!s.checked) status = 'בודק…';
+      else if (s.iosNeedsInstall) status = 'באייפון, התראות עובדות רק כשהאפליקציה מותקנת במסך הבית ונפתחת מהסמל.';
+      else if (!s.supported) status = 'הדפדפן הזה לא תומך בהתראות לטלפון.';
+      else if (s.permission === 'denied') status = 'ההתראות חסומות בהגדרות הטלפון. כדי לקבל אותן צריך לאפשר אותן שם.';
+      else if (s.subscribed) {
+        status = 'מופעלות. הטלפון מקבל התראות של ' + myName() + ', גם אם תתנתק, עד שמשתמש אחר יתחבר בו או שתכבה אותן כאן.';
+        btn = h('button.ut-btn', { type: 'button', disabled: !!s.busy, 'data-fk': 'push-off', onclick: function () {
+          s.busy = true; renderDialog();
+          options.push.disable().then(function () { s.busy = false; s.msg = 'ההתראות כובו במכשיר הזה.'; refreshPush(); },
+            function (err) { s.busy = false; s.msg = 'הכיבוי נכשל. ' + err.message; renderDialog(); });
+        } }, s.busy ? 'מכבה…' : 'כיבוי התראות');
+      } else {
+        status = 'כבויות במכשיר הזה.';
+        btn = h('button.ut-btn.ut-btn-primary', { type: 'button', disabled: !!s.busy, 'data-fk': 'push-on', onclick: function () {
+          s.busy = true; renderDialog();
+          options.push.enable().then(function () { s.busy = false; s.msg = 'ההתראות הופעלו.'; refreshPush(); },
+            function (err) { s.busy = false; s.msg = 'ההפעלה נכשלה. ' + err.message; renderDialog(); });
+        } }, UT.icon('bell'), s.busy ? 'מפעיל…' : 'הפעלת התראות');
+      }
+      dialogHost.appendChild(h('div.ut-overlay',
+        h('div.ut-dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, onkeydown: onDialogKey },
+          h('h2.ut-dialog-title', { id: tid }, 'הגדרות'),
+          h('p.ut-account', { style: 'margin-bottom:14px' }, UT.icon('user'), h('strong', myName()), isAdmin() && h('span.ut-admin-badge', 'מנהל')),
+          h('div.ut-field', h('span.ut-label', 'התראות לטלפון'), h('p.ut-sub', status),
+            h('div.ut-row', { style: 'margin-top:8px' }, btn,
+              s.subscribed && h('button.ut-btn', { type: 'button', onclick: function () {
+                options.push.test().then(function () { s.msg = 'נשלחה התראת בדיקה.'; renderDialog(); },
+                  function (err) { s.msg = 'הבדיקה נכשלה. ' + err.message; renderDialog(); });
+              } }, 'שלח התראת בדיקה')),
+            s.msg && h('p.ut-sub', { role: 'status', style: 'margin-top:6px' }, s.msg)),
+          h('div.ut-field', h('span.ut-label', 'חשבון'),
+            h('div.ut-row',
+              h('button.ut-btn', { type: 'button', 'data-fk': 'pw', onclick: openPassword }, 'החלפת סיסמה'),
+              h('button.ut-btn', { type: 'button', 'data-fk': 'logout', onclick: function () { options.signOut(); } }, UT.icon('logout'), 'התנתקות'))),
+          h('div.ut-row.ut-dialog-actions', h('button.ut-btn.ut-btn-primary', { type: 'button', onclick: closeDialog }, 'סגירה')))));
+    }
+
     /* ---------- החלפת סיסמה ---------- */
     function openPassword() {
-      openDialog({ mode: 'password', pw1: '', pw2: '', returnFk: 'pw' });
+      openDialog({ mode: 'password', pw1: '', pw2: '', returnFk: 'settings' });
     }
     function renderPasswordDialog(d) {
       var tid = uid + '-pw-title';
@@ -1546,7 +1591,12 @@ window.UT_WAGON_IMAGE = "";
     /* ---------- התראות לטלפון ---------- */
     var pushInfo = { checked: false };
     function refreshPush() {
-      options.push.status().then(function (s) { pushInfo = s; pushInfo.checked = true; if (state.page === 'alerts') render(); });
+      options.push.status().then(function (s) {
+        var msg = pushInfo.msg;
+        pushInfo = s; pushInfo.checked = true; pushInfo.msg = msg;
+        if (state.dialog && state.dialog.mode === 'settings') renderDialog();
+        else if (state.page === 'alerts') render();
+      });
     }
     function pushSection() {
       var s = pushInfo, text, button = null;
@@ -1736,6 +1786,7 @@ window.UT_WAGON_IMAGE = "";
       if (d.mode === 'editor') { renderEditorDialog(d); return; }
       if (d.mode === 'alert') { renderAlertDialog(d); restoreFocus(dialogHost, f); return; }
       if (d.mode === 'password') { renderPasswordDialog(d); restoreFocus(dialogHost, f); return; }
+      if (d.mode === 'settings') { renderSettingsDialog(d); restoreFocus(dialogHost, f); return; }
       if (d.mode === 'done' || d.mode === 'doneedit') { renderDoneDialog(d, f); return; }
       var tid = uid + '-dlg-title';
       var title = h('input.ut-input', {
@@ -2459,6 +2510,7 @@ window.UT_WAGON_IMAGE = "";
       }, function () { return { supported: false }; });
     },
     enable: function () {
+      try { localStorage.removeItem('team52-push-off'); } catch (_) {}
       return Notification.requestPermission().then(function (perm) {
         if (perm !== 'granted') throw new Error('לא ניתן אישור להתראות.');
         return Promise.all([push.registration(), callFn({ action: 'key' })]);
@@ -2476,6 +2528,14 @@ window.UT_WAGON_IMAGE = "";
       }).then(check);
     },
     test: function () { return callFn({ action: 'test' }); },
+    /* כיבוי ידני מההגדרות: המכשיר מפסיק לקבל התראות ולא נדלק שוב לבד בהתחברות הבאה */
+    disable: function () {
+      try { localStorage.setItem('team52-push-off', '1'); } catch (_) {}
+      return push.unsubscribe().then(function () {
+        return navigator.serviceWorker.getRegistration().then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; })
+          .then(function (sub) { return sub ? sub.unsubscribe() : null; });
+      });
+    },
     /* ניתוק המכשיר מההתראות (לא בשימוש בהתנתקות רגילה) */
     unsubscribe: function () {
       if (!push.supported()) return Promise.resolve();
@@ -2488,7 +2548,8 @@ window.UT_WAGON_IMAGE = "";
     },
     /* אחרי התחברות: אם הטלפון כבר אישר התראות, מחברים אותו למשתמש שנכנס בלי לשאול שוב */
     relink: function (userId) {
-      if ((isIos && !standalone) || !push.supported() || Notification.permission !== 'granted') return Promise.resolve(false);
+      var off = false; try { off = localStorage.getItem('team52-push-off') === '1'; } catch (_) {}
+      if (off || (isIos && !standalone) || !push.supported() || Notification.permission !== 'granted') return Promise.resolve(false);
       return push.registration().then(function (reg) {
         return reg.pushManager.getSubscription().then(function (sub) {
           if (sub) return sub;
