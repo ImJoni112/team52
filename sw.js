@@ -1,5 +1,5 @@
 /* קובץ שירות פשוט: מאפשר התקנה כאפליקציה ושומר עותק של קבצי האפליקציה. הנתונים תמיד מגיעים מהשרת. */
-const CACHE = 'team52-v1';
+const CACHE = 'team52-v2';
 const FILES = ['./', 'index.html', 'supabase.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
