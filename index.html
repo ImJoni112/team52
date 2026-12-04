@@ -35,7 +35,7 @@
  .ut-roster-table .ut-btn { flex-direction:column; gap:0; justify-content:center; }
 }
 </style>
-<title>משימות תחנות 52</title>
+<title>תחנות 52 - משימות</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#07080a">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -43,7 +43,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="תחנות 52">
+<meta name="apple-mobile-web-app-title" content="תחנות 52 - משימות">
 </head><body>
 
 <style>
@@ -997,7 +997,7 @@ window.UT_WAGON_IMAGE = "";
         h('div.ut-head-brand',
           h('img.ut-head-logo', { src: unitLogo, alt: 'סמל היחידה', width: 68, height: 68 }),
           h('div.ut-head-text',
-            h('h1.ut-title', 'משימות תחנות 52'),
+            h('h1.ut-title', 'תחנות 52 - משימות'),
             h('p.ut-sub', state.page === 'roster' ? 'סידור משמרות שבועי' : state.page === 'users' ? 'ניהול משתמשים' : alertsPage ? 'התראות ותזכורות' : state.view === 'personal' ? 'המשימות האישיות שלי' : 'משימות לפי יום'),
             h('p.ut-account',
               UT.icon('user'), h('strong', myName()),
@@ -2198,7 +2198,7 @@ window.UT_WAGON_IMAGE = "";
       h('p.ut-sub', { style: 'margin-top:12px' }, 'אין לך משתמש? בקש מהמנהל שיפתח לך אחד.'));
     hostEl.appendChild(h('div.ut-login',
       h('header.ut-head', h('div.ut-head-brand',
-        h('div.ut-head-text', h('h1.ut-title', 'משימות תחנות 52'), h('p.ut-sub', 'כניסה למערכת')))),
+        h('div.ut-head-text', h('h1.ut-title', 'תחנות 52 - משימות'), h('p.ut-sub', 'כניסה למערכת')))),
       form));
     user.focus();
   }

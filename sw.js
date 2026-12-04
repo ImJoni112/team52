@@ -1,5 +1,5 @@
 /* קובץ שירות: מאפשר התקנה כאפליקציה, שומר עותק של קבצי האפליקציה ומציג התראות שמגיעות מהשרת. הנתונים תמיד מגיעים מהשרת. */
-const CACHE = 'team52-v3';
+const CACHE = 'team52-v4';
 const FILES = ['./', 'index.html', 'supabase.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -20,8 +20,8 @@ self.addEventListener('fetch', e => {
 /* התראה שהגיעה מהשרת: מוצגת בטלפון גם כשהאפליקציה סגורה */
 self.addEventListener('push', e => {
   let data = {};
-  try { data = e.data ? e.data.json() : {}; } catch (_) { data = { title: 'משימות תחנות 52', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(data.title || 'משימות תחנות 52', {
+  try { data = e.data ? e.data.json() : {}; } catch (_) { data = { title: 'תחנות 52 - משימות', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(data.title || 'תחנות 52 - משימות', {
     body: data.body || '',
     tag: data.tag,
     icon: 'icon-192.png',
