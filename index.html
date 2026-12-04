@@ -2282,7 +2282,12 @@ window.UT_WAGON_IMAGE = "";
       var q = sb.from('tasks').select('data').neq('status', DELETED);
       q = older ? q.lt('key', key).neq('status', S.DONE) : q.eq('key', key);
       return Promise.all([q, seriesList(), overrideIds()]).then(function (r) {
-        var result = check(r[0]).map(function (row) { return row.data; });
+        var result = check(r[0]).map(function (row) {
+          var item = row.data;
+          /* משימות שנוצרו לפני העדכון: מחשבים אם הן אישיות לפי השיוך */
+          if (item.personalFor === undefined) item.personalFor = personalForOf(item.assignees);
+          return item;
+        });
         var seriesAll = r[1], overrides = r[2];
         seriesAll.forEach(function (series) {
           var last = older ? D.addDays(key, -1) : key;
