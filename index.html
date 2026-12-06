@@ -741,6 +741,7 @@ window.UT_WAGON_IMAGE = "";
     var rosterDate = D.todayKey(tz,nowFn());
     var rosterPrefix = 'unit52-shift-roster-v1:';
     var rosterDrafts = new Map();
+    const rosterBases=new Map();
     var rosterRange = 'week';
     var rosterMessage = '';
     var store = options.store;
@@ -925,6 +926,7 @@ window.UT_WAGON_IMAGE = "";
         afterSave();
       }, function (err) {
         delete state.busy[id];
+        if (err.code === 'conflict' || err.code === 'notfound') reloadDay();
         showToast('המחיקה נכשלה. ' + err.message, 'error');
         render();
       });
@@ -1009,7 +1011,7 @@ window.UT_WAGON_IMAGE = "";
       var alertsPage = state.page === 'alerts';
       host.classList.toggle('ut-alerts', alertsPage);
       main.textContent = '';
-      var parts = [header()].concat(state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [shiftClock(), banners(), dayNav(), summary(), body()]);
+      var parts = [header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [shiftClock(), banners(), dayNav(), summary(), body()]);
       parts.forEach(function (p) { if (p) main.appendChild(p); });
       restoreFocus(main, f);
     }
@@ -1200,7 +1202,8 @@ window.UT_WAGON_IMAGE = "";
       }
       function choose(key) {
         if (!D.isValidKey(key)) return;
-        rosterDate = key;
+        rosterDate = store.rosterDay = key;
+        store.loadRoster().then(()=>store.emit('roster'));
         rosterMessage = '';
         render();
       }
@@ -1215,16 +1218,17 @@ window.UT_WAGON_IMAGE = "";
         }
         const value = rosterDrafts.has(key) ? rosterDrafts.get(key) : saved;
         const input = h('textarea.ut-input',{id:uid+'-roster-'+shift,rows:3,value,placeholder:'שם בכל שורה',
-          'data-fk':'roster-'+shift,oninput:e=>{rosterDrafts.set(key,e.target.value);}});
+          'data-fk':'roster-'+shift,oninput:e=>{if(!rosterBases.has(key))rosterBases.set(key,saved);rosterDrafts.set(key,e.target.value);}});
         return h('form.ut-roster-card',{onsubmit:e=>{
           e.preventDefault();
           const names = [...new Set(input.value.split(/[\n,]+/).map(n=>n.trim()).filter(Boolean))].join('\n');
           rosterMessage = 'שומר…'; render();
-          store.rosterSet(key.slice(rosterPrefix.length), names).then(()=>{
-            rosterDrafts.delete(key);
+          store.rosterSet(key.slice(rosterPrefix.length), names,rosterBases.get(key) ?? saved).then(()=>{
+            rosterBases.delete(key);rosterDrafts.delete(key);
             rosterMessage = 'שיבוץ משמרת '+label+' נשמר.';
             render();
-          },err=>{rosterMessage = 'השמירה נכשלה. השמות שהקלדת עדיין בשדה. '+err.message; render();});
+          },err=>{if(err.code==='conflict')rosterBases.set(key,store.rosterGet(key.slice(rosterPrefix.length)));
+            rosterMessage = 'הטיוטה נשמרה בשדה. '+err.message; render();});
         }},h('label.ut-label',{for:input.id},'משמרת '+label,' ',h('small',{dir:'ltr'},hours)),input,
           h('button.ut-btn',{type:'submit','data-fk':'save-'+shift},'שמור שיבוץ '+label));
       }
@@ -1253,7 +1257,7 @@ window.UT_WAGON_IMAGE = "";
         shifts.map(([shift])=>{const names=load(rosterPrefix+key+':'+shift); return h('td',{class:names?null:'ut-roster-empty'},names || '—');})));
       function rangeBtn(value,label){
         return h('button.ut-btn'+(rosterRange===value?'.ut-btn-primary':''),{type:'button','aria-pressed':String(rosterRange===value),
-          'data-fk':'range-'+value,onclick:()=>{rosterRange=value; render();}},label);
+          'data-fk':'range-'+value,onclick:()=>{rosterRange=store.rosterRange=value; store.loadRoster().then(()=>store.emit('roster'));render();}},label);
       }
       return h('div.ut-roster',
         /* שיבוץ יומי - רק למנהל, כי שם משבצים */
@@ -1340,9 +1344,14 @@ window.UT_WAGON_IMAGE = "";
       const label = info.period === 'morning' ? 'משמרת בוקר' : info.period === 'evening' ? 'משמרת ערב' : 'מחוץ לשעות המשמרת';
       return {label:label+' · '+info.time, countdown:(info.period==='off' ? 'עד משמרת הבוקר' : 'עד סוף המשמרת')+' · '+clock};
     }
+    function currentShiftNames(){
+      const now=nowFn(), period=shiftInfo(now).period;
+      const names=period==='off'?'':store.rosterGet(D.todayKey(tz,now)+':'+period);
+      return names ? 'במשמרת: '+names.split('\n').join(', ') : '';
+    }
     function shiftClock() {
       const display = clockText(nowFn());
-      return h('section.ut-summary.ut-shift-clock',{'aria-label':'שעון משמרת'},h('strong',display.label),h('span',{role:'timer'},display.countdown));
+      return h('section.ut-summary.ut-shift-clock',{'aria-label':'שעון משמרת'},h('strong',display.label),h('span.ut-shift-names',currentShiftNames()),h('span',{role:'timer'},display.countdown));
     }
     function dueAt(item) {
       if (item.time) return D.localToMs(item.key, item.time, tz);
@@ -1451,7 +1460,7 @@ window.UT_WAGON_IMAGE = "";
       return (text || '').split(/\s*,\s*/).filter(function (n) { return n && names.indexOf(n) >= 0; });
     }
     function assigneesLine(item) {
-      var list = userNamesOf(item.assignees);
+      var list = item.assigneeIds ? options.users().filter(u=>item.assigneeIds.includes(u.id)).map(u=>u.display_name) : userNamesOf(item.assignees);
       return list.length ? h('p.ut-assignees', 'מיועד: ' + list.join(', ')) : null;
     }
     function wagonPicker(d) {
@@ -1569,7 +1578,7 @@ window.UT_WAGON_IMAGE = "";
     }
     /* עדכון שהגיע מהשרת (משתמש אחר שינה משהו) */
     function onRemoteChange(kind) {
-      if (kind === 'roster' && state.page === 'roster') render();
+      if (kind === 'sync' || (kind === 'roster' && (state.page === 'roster'||state.page==='tasks'))) render();
       if (kind === 'users' && state.page === 'users') render();
       if (kind === 'alerts') {
         syncAlerts();
@@ -1728,7 +1737,7 @@ window.UT_WAGON_IMAGE = "";
         d.repeat && h('p.ut-sub','החזרה תתחיל ביום שנבחר, החל מהתאריך שהזנת. התזכורות יופיעו 30 ו־10 דקות לפני השעה שנקבעה.'));
     }
     function openNew() {
-      openDialog({ mode: 'new', weekday:new Date(state.dayKey).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key: state.dayKey, time: '', wagon: null, assignees: state.view === 'personal' ? myName() : '', returnFk: 'new' });
+      openDialog({ mode: 'new', assigneeIds:state.view==='personal'?[me.id]:[], weekday:new Date(state.dayKey).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key: state.dayKey, time: '', wagon: null, assignees: state.view === 'personal' ? myName() : '', returnFk: 'new' });
     }
     function openDone(id, editing) {
       var item = findItem(id);
@@ -1745,7 +1754,7 @@ window.UT_WAGON_IMAGE = "";
       var item = findItem(id);
       if (!item) return;
       openDialog({
-        mode: 'editor', id: id, base: item, shift: shiftOf(item), title: item.title, description: item.description,
+        mode: 'editor', id: id, base: item, assigneeIds:item.assigneeIds || (item.personalFor?[item.personalFor]:null), shift: shiftOf(item), title: item.title, description: item.description,
         key: item.key || state.dayKey, time: item.time || '', wagon: item.wagon || null, assignees: item.assignees || '', returnFk: 'edit-' + id
       });
     }
@@ -1890,22 +1899,24 @@ window.UT_WAGON_IMAGE = "";
           h('p.ut-sub', personalNew ? 'משימה אישית שלך. רק אתה והמנהל תראו אותה.'
             : current.length ? current.join(', ') : 'לא שויך לאף אחד. רק מנהל יכול לשייך משימות.'));
       }
-      var names = options.users().map(function (u) { return u.display_name; });
-      current = userNamesOf(d.assignees);
-      function toggle(name) {
-        var list = userNamesOf(d.assignees);
-        var i = list.indexOf(name);
-        if (i >= 0) list.splice(i, 1); else list.push(name);
-        d.assignees = list.join(', ');
+      const people=options.users();
+      if(!d.assigneeIds){
+        d.assigneeIds=people.filter(u=>current.includes(u.display_name) && people.filter(p=>p.display_name===u.display_name).length===1).map(u=>u.id);
+      }
+      function toggle(id) {
+        d.idsChanged=true;
+        d.assigneeIds=d.assigneeIds.includes(id)?d.assigneeIds.filter(x=>x!==id):d.assigneeIds.concat(id);
+        d.assignees=people.filter(u=>d.assigneeIds.includes(u.id)).map(u=>u.display_name).join(', ');
         renderDialog();
       }
       return h('div.ut-field',
         h('span.ut-label', { id: uid + '-assign-label' }, 'שיוך למשתמשים (אופציונלי)'),
         h('div.ut-people', { role: 'group', 'aria-labelledby': uid + '-assign-label' },
-          names.map(function (n) {
-            var on = current.indexOf(n) >= 0;
+          people.map(function (u) {
+            const n=u.display_name+(people.some(p=>p.id!==u.id&&p.display_name===u.display_name)?' ('+u.username+')':'');
+            var on = d.assigneeIds.includes(u.id);
             return h('button.ut-person', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: d.saving, 'data-fk': 'person-' + n,
-              onclick: function () { toggle(n); } }, on ? '✓ ' + n : n);
+              onclick: function () { toggle(u.id); } }, on ? '✓ ' + n : n);
           })),
         h('p.ut-sub', 'שיוך לאדם אחד בלבד הופך את המשימה לאישית: היא תופיע רק אצלו, בעמוד "משימות אישיות", ואצלך. שיוך לכמה אנשים משאיר אותה ברשימה הכללית.'));
     }
@@ -2008,7 +2019,7 @@ window.UT_WAGON_IMAGE = "";
       var title = d.title.trim(), desc = d.description.replace(/\s+$/, ''), key = d.key;
       if (d.mode === 'new') {
         d.saving = true; renderDialog();
-        api.createItem({ shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
+        api.createItem({ assigneeIds:d.assigneeIds,shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
           closeDialog();
           afterSave();
           if (created.key === state.dayKey) {
@@ -2029,7 +2040,7 @@ window.UT_WAGON_IMAGE = "";
       if (key !== base.key) changes.key = key;
       if ((d.time || '') !== (base.time || '')) changes.time = d.time || '';
       if ((d.wagon || null) !== (base.wagon || null)) changes.wagon = d.wagon || null;
-      if (isAdmin()) d.assignees = userNamesOf(d.assignees).join(', ');
+      if (isAdmin() && d.idsChanged) changes.assigneeIds=d.assigneeIds;
       if (d.assignees.trim() !== (base.assignees || '')) changes.assignees = d.assignees.trim();
       if (!Object.keys(changes).length) { closeDialog(); return; }
       d.saving = true; renderDialog();
@@ -2077,9 +2088,12 @@ window.UT_WAGON_IMAGE = "";
       try { root.sessionStorage.setItem(firedKey, JSON.stringify(fired)); } catch (e) { /* אחסון זמני לא זמין, נמשיך בלעדיו */ }
     }
 
+    var watchRequest = 0;
     function refreshWatch() {
+      const request = ++watchRequest;
       var today = D.todayKey(tz, nowFn());
       return Promise.all([api.getDay(today), api.getDay(D.addDays(today, 1))]).then(function (r) {
+        if (request !== watchRequest) return;
         state.watch = r[0].concat(r[1]).filter(function (t) {
           return t.status !== S.DONE && t.key && D.isValidTime(t.time);
         }).map(function (t) {
@@ -2204,6 +2218,7 @@ window.UT_WAGON_IMAGE = "";
       if (document.hidden || state.page !== 'tasks') return;
       const now = nowFn(), minute = Math.floor(now/60000);
       if (minute !== clockMinute) {
+        if (D.todayKey(tz,now)!==D.todayKey(tz,clockMinute*60000)) store.loadRoster().then(()=>store.emit('roster'));
         clockMinute = minute;
         autoRefreshDay();
       }
@@ -2212,6 +2227,7 @@ window.UT_WAGON_IMAGE = "";
         const display = clockText(now);
         clock.firstChild.textContent = display.label;
         clock.lastChild.textContent = display.countdown;
+        clock.querySelector('.ut-shift-names').textContent=currentShiftNames();
       }
     }, 1000);
 
@@ -2318,29 +2334,47 @@ window.UT_WAGON_IMAGE = "";
   /* ---------- נתונים משותפים: סידור משמרות, התראות, משתמשים ---------- */
   function makeStore() {
     var listeners = [];
+    let rosterRequest=0;
+    const today=()=>D.todayKey('Asia/Jerusalem',Date.now());
     var store = {
       roster: new Map(), rosterError: false,
       alerts: [], alertsError: false,
       users: [],
       emit: function (kind) { listeners.slice().forEach(function (fn) { try { fn(kind); } catch (e) { console.error(e); } }); },
       onChange: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; },
+      rosterDay:today(), rosterRange:'week',
       loadRoster: function () {
-        return sb.from('roster').select('day,shift,names').then(function (res) {
-          if (res.error) { store.rosterError = true; return; }
+        const request=++rosterRequest, day=store.rosterDay, month=store.rosterRange==='month';
+        const first=month ? day.slice(0,8)+'01' : D.addDays(day,-new Date(day).getUTCDay());
+        const last=month ? D.addDays(D.addDays(first,32).slice(0,8)+'01',-1) : D.addDays(first,6);
+        const current=today();
+        const query=sb.from('roster').select('day,shift,names').gte('day',first).lte('day',last);
+        const extra=current<first || current>last ? sb.from('roster').select('day,shift,names').eq('day',current) : Promise.resolve({data:[]});
+
+        return Promise.all([query,extra]).then(function ([res,more]) {
+          if(request!==rosterRequest)return;
+          if (res.error || more.error) { store.rosterError = true; return; }
           store.rosterError = false;
-          store.roster = new Map(res.data.map(function (r) { return [r.day + ':' + r.shift, r.names]; }));
+          store.roster = new Map(res.data.concat(more.data).map(function (r) { return [r.day + ':' + r.shift, r.names]; }));
         });
       },
       rosterGet: function (key) { return store.roster.get(key) || ''; },
-      rosterSet: function (key, names) {
-        var parts = key.split(':'), day = parts[0], shift = parts[1];
-        var q = names
-          ? sb.from('roster').upsert({ day: day, shift: shift, names: names })
-          : sb.from('roster').delete().eq('day', day).eq('shift', shift);
-        return q.then(function (res) {
-          check(res);
-          if (names) store.roster.set(key, names); else store.roster.delete(key);
-        });
+      rosterSet: async function (key,names,expected) {
+        const [day,shift]=key.split(':');
+        if(names===expected)return;
+        const table=sb.from('roster');
+        let q;
+        if(!expected) q=table.insert({day,shift,names});
+        else q=(names?table.update({names}):table.delete()).eq('day',day).eq('shift',shift).eq('names',expected);
+        const res=await q.select('day');
+        if(res.error?.code==='23505'||(!res.error&&!res.data.length)){
+          await store.loadRoster();
+          if(store.rosterError)throw Error('לא ניתן לטעון את השיבוץ העדכני.');
+          throw new UT.ApiError('conflict','השיבוץ השתנה. השיבוץ הנוכחי: '+(store.rosterGet(key)||'ריק')+'. יש לעדכן את הטיוטה לפני שמירה נוספת.');
+        }
+        check(res);
+        if(names)store.roster.set(key,names);else store.roster.delete(key);
+        store.emit('roster');
       },
       loadAlerts: function () {
         return sb.from('alerts').select('data').gt('at', Date.now() - 86400000).then(function (res) {
@@ -2371,10 +2405,10 @@ window.UT_WAGON_IMAGE = "";
   }
 
   /* ---------- משימות ---------- */
-  function makeApi(personalForOf) {
+  function makeApi() {
     var actorName = '';
     function seriesList() {
-      return sb.from('series').select('data').then(function (res) { return check(res).map(function (r) { return r.data; }); });
+      return sb.from('series').select('data,personal_for').then(function (res) { return check(res).map(function (r) { return Object.assign({},r.data,{personalFor:r.personal_for}); }); });
     }
     function overrideIds() {
       return sb.from('tasks').select('id').like('id', '%/%').then(function (res) { return new Set(check(res).map(function (r) { return r.id; })); });
@@ -2382,7 +2416,7 @@ window.UT_WAGON_IMAGE = "";
     function occurrence(series, key) {
       return Object.assign({ id: series.id + '/' + key, etag: 1, status: S.PENDING, notes: '', doneBy: '', doneAt: null,
         history: [{ created: true, actor: series.actor, at: series.at, changes: [] }] }, series.fields,
-        { key: key, repeat: series.repeat, personalFor: personalForOf(series.fields.assignees) });
+        { key: key, repeat: series.repeat, personalFor: series.personalFor ?? null });
     }
     function matches(series, key) {
       var start = series.fields.key;
@@ -2391,13 +2425,13 @@ window.UT_WAGON_IMAGE = "";
       return series.repeat === 'daily' || new Date(key).getUTCDay() === new Date(start).getUTCDay();
     }
     function tasksForDate(key, older) {
-      var q = sb.from('tasks').select('data').neq('status', DELETED);
+      var q = sb.from('tasks').select('data,personal_for').neq('status', DELETED);
       q = older ? q.lt('key', key).neq('status', S.DONE) : q.eq('key', key);
       return Promise.all([q, seriesList(), overrideIds()]).then(function (r) {
         var result = check(r[0]).map(function (row) {
           var item = row.data;
           /* משימות שנוצרו לפני העדכון: מחשבים אם הן אישיות לפי השיוך */
-          if (item.personalFor === undefined) item.personalFor = personalForOf(item.assignees);
+          item.personalFor=row.personal_for;
           return item;
         });
         var seriesAll = r[1], overrides = r[2];
@@ -2415,14 +2449,14 @@ window.UT_WAGON_IMAGE = "";
     }
     /* מחזיר { item, stored } - stored=false כשמדובר במופע של משימה חוזרת שעוד לא נשמר */
     function read(id) {
-      return sb.from('tasks').select('data,status').eq('id', String(id)).maybeSingle().then(function (res) {
+      return sb.from('tasks').select('data,status,personal_for').eq('id', String(id)).maybeSingle().then(function (res) {
         var row = check(res);
-        if (row && row.status !== DELETED) return { item: row.data, stored: true };
+        if (row && row.status !== DELETED) return { item: {...row.data,personalFor:row.personal_for}, stored: true };
         if (!row && typeof id === 'string' && id.indexOf('/') > 0) {
           var parts = id.split('/');
-          return sb.from('series').select('data').eq('id', parts[0]).maybeSingle().then(function (sres) {
+          return sb.from('series').select('data,personal_for').eq('id', parts[0]).maybeSingle().then(function (sres) {
             var s = check(sres);
-            if (s && matches(s.data, parts[1])) return { item: occurrence(s.data, parts[1]), stored: false };
+            if (s && matches(s.data, parts[1])) return { item: occurrence({...s.data,personalFor:s.personal_for}, parts[1]), stored: false };
             throw new UT.ApiError('notfound', 'המשימה לא נמצאה.');
           });
         }
@@ -2443,16 +2477,17 @@ window.UT_WAGON_IMAGE = "";
           var before = item[field], after = fields[field];
           if (field === 'doneAt' && after) after = new Date(after).getTime();
           if (before !== after && !(before == null && (after == null || after === ''))) {
-            changes.push({ field: field, before: before, after: after });
+            if(field!=='assigneeIds')changes.push({ field: field, before: before, after: after });
+            else if(!('assignees' in fields))changes.push({field:'assignees',before:item.assignees,after:item.assignees});
             item[field] = after;
           }
         });
-        if (!creating && !changes.length) return item;
+        if (!creating && !changes.length && !('assigneeIds' in fields)) return item;
         var entry = { actor: actor, at: Date.now(), created: creating, changes: changes };
         if (editor) entry.personalNumber = editor.number;
         item.history = (item.history || []).concat([entry]);
         item.etag = version + 1;
-        item.personalFor = personalForOf(item.assignees);
+        item.personalFor = item.assigneeIds ? (item.assigneeIds.length===1?item.assigneeIds[0]:null) : (item.personalFor ?? null);
         var row = { id: String(item.id), key: item.key, status: item.status, data: item, etag: item.etag,
           personal_for: item.personalFor, updated_at: new Date().toISOString() };
         var q = got.stored
@@ -2473,30 +2508,37 @@ window.UT_WAGON_IMAGE = "";
       createItem: function (fields, repeat, until) {
         if (repeat) {
           var series = { id: crypto.randomUUID(), fields: fields, repeat: repeat, until: until || '', actor: actorName || 'ללא שם', at: Date.now() };
-          return sb.from('series').insert({ id: series.id, data: series, personal_for: personalForOf(fields.assignees) })
-            .then(function (res) { check(res); return occurrence(series, fields.key); });
+          return sb.from('series').insert({ id: series.id, data: series, personal_for: fields.assigneeIds?.length===1?fields.assigneeIds[0]:null })
+            .then(function (res) { check(res); return occurrence({...series,personalFor:fields.assigneeIds?.length===1?fields.assigneeIds[0]:null}, fields.key); });
         }
         var id = Date.now() * 1024 + crypto.getRandomValues(new Uint32Array(1))[0] % 1024;
         return commit(id, fields, 0, true);
       },
       updateItem: function (id, fields, version, editor) { return commit(id, fields, version, false, editor); },
-      deleteItem: function (id, item) {
-        var sid = String(id);
-        if (sid.indexOf('/') > 0) {
-          /* מופע של משימה חוזרת: נשמר סימון "נמחק" כדי שלא יופיע שוב */
-          var data = Object.assign({}, item, { deleted: true });
-          return sb.from('tasks').upsert({ id: sid, key: item.key, status: DELETED, data: data, etag: (item.etag || 1) + 1, personal_for: item.personalFor || null })
-            .then(function (res) { check(res); });
+      deleteItem: async function (id, item) {
+        const sid = String(id), version = item.etag;
+        const tasks = sb.from('tasks');
+        let query;
+        if (sid.includes('/')) {
+          const current = await read(id);
+          if (current.item.etag !== version) throw conflict();
+          const data = Object.assign({}, current.item, { deleted: true, etag: version + 1 });
+          const row = { id: sid, key: data.key, status: DELETED, data: data,
+            etag: data.etag, personal_for: data.personalFor };
+          query = current.stored
+            ? tasks.update(row).eq('id', sid).eq('etag', version)
+            : tasks.insert(row);
+        } else {
+          query = tasks.delete().eq('id', sid).eq('etag', version);
         }
-        return sb.from('tasks').delete().eq('id', sid).select('id').then(function (res) {
-          if (!check(res).length) throw new UT.ApiError('forbidden', 'המשימה לא נמחקה. רק מנהל יכול למחוק משימות.');
-        });
+        const res = await query.select('id');
+        if (res.error && res.error.code === '23505') throw conflict();
+        if (!check(res).length) throw conflict();
       },
-      deleteSeries: function (seriesId) {
-        return sb.from('series').delete().eq('id', seriesId).select('id').then(function (res) {
-          if (!check(res).length) throw new UT.ApiError('forbidden', 'המשימה לא נמחקה. רק מנהל יכול למחוק משימות.');
-          return sb.from('tasks').delete().like('id', seriesId + '/%');
-        }).then(function (res) { check(res); });
+      deleteSeries: async function (seriesId) {
+        // Stored occurrences are removed by the series foreign key.
+        const res = await sb.from('series').delete().eq('id', seriesId).select('id');
+        if (!check(res).length) throw new UT.ApiError('notfound', 'הסדרה לא נמצאה או שאין הרשאה למחוק אותה.');
       }
     };
   }
@@ -2595,19 +2637,29 @@ window.UT_WAGON_IMAGE = "";
     hostEl.appendChild(h('p.ut-state', 'טוען…'));
     var store = makeStore(), me = null;
     /* שיוך לאדם אחד בלבד (שהוא משתמש במערכת) = משימה אישית שלו */
-    var api = makeApi(function (assignees) {
-      var list = (assignees || '').split(/\s*,\s*/).filter(Boolean);
-      if (list.length !== 1) return null;
-      var u = store.users.filter(function (x) { return x.display_name === list[0]; })[0];
-      return u ? u.id : null;
-    });
+    var api = makeApi();
     sb.from('profiles').select('id,username,display_name,is_admin').eq('id', session.user.id).maybeSingle().then(function (res) {
       me = check(res);
       if (!me) throw new Error('למשתמש הזה אין פרופיל במערכת. פנה למנהל.');
       api.setActor(me.display_name);
       return Promise.all([store.loadRoster(), store.loadAlerts(), store.loadUsers()]);
     }).then(function () {
-      var timers = {};
+      var timers = {},connected=false,recovery=0;
+      store.syncWarning='מתחבר לעדכונים…';
+      async function recover(){
+        const ticket=++recovery;
+        try{
+          await Promise.all([store.loadRoster(),store.loadAlerts(),store.loadUsers()]);
+          if(ticket!==recovery)return;
+          ['roster','alerts','users','tasks'].forEach(k=>store.emit(k));
+          store.syncWarning=connected && !store.rosterError && !store.alertsError ? '' : 'הסנכרון חלקי. מוצג העדכון האחרון.';
+        }catch(e){if(ticket===recovery)store.syncWarning='טעינת העדכונים נכשלה.';}
+        if(ticket===recovery)store.emit('sync');
+      }
+      function disconnected(){connected=false;++recovery;store.syncWarning='החיבור נקטע · מוצג העדכון האחרון';store.emit('sync');}
+      window.addEventListener('offline',disconnected);
+      window.addEventListener('online',recover);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)recover();});
       function later(kind, fn) {
         clearTimeout(timers[kind]);
         timers[kind] = setTimeout(function () { fn().then(function () { store.emit(kind); }); }, 400);
@@ -2619,7 +2671,10 @@ window.UT_WAGON_IMAGE = "";
           else if (p.table === 'profiles') later('users', store.loadUsers);
           else later('tasks', function () { return Promise.resolve(); });
         })
-        .subscribe();
+        .subscribe(status=>{
+          if(status==='SUBSCRIBED'){connected=true;recover();}
+          else if(['CLOSED','CHANNEL_ERROR','TIMED_OUT'].includes(status))disconnected();
+        });
       push.relink(me.id).catch(function () {});
       hostEl.textContent = '';
       mounted = UT.mount(hostEl, {
