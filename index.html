@@ -1306,7 +1306,7 @@ window.UT_WAGON_IMAGE = "";
     /* משימה אישית = שויכה למשתמש אחד בלבד. היא מופיעה רק בעמוד האישי שלו (והמנהל רואה הכול) */
     function visibleItems() {
       var myId = options.me && options.me.id;
-      if (state.view === 'personal') return state.items.filter(function (i) { return i.personalFor && (i.personalFor === myId || i.creatorId === myId); });
+      if (state.view === 'personal') return state.items.filter(function (i) { return i.personalFor && (i.personalFor === myId || i.creatorId === myId || canReview(i)); });
       return state.items.filter(function (i) { return !i.personalFor; });
     }
     function personalName(item) {
@@ -1428,7 +1428,9 @@ window.UT_WAGON_IMAGE = "";
             h('h4.ut-task-title', item.title),
             isMine(item) && h('span.ut-chip.ut-mine', 'מיועד אליך'),
             item.personalFor && isAdmin() && state.view !== 'personal' && h('span.ut-chip.ut-chip-pending', 'אישית: ' + personalName(item)),
-            h('span.ut-chip.ut-chip-' + cls, cls === 'done' ? [UT.icon('check'), chipText] : chipText)),
+            canReview(item) ? h('button.ut-btn.ut-chip', {type:'button', 'data-fk':'approval-'+id,
+              onclick:()=>openApproval(item)}, 'ממתינה לאישור · לבדיקה') :
+              h('span.ut-chip.ut-chip-' + cls, cls === 'done' ? [UT.icon('check'), chipText] : chipText)),
           item.status !== S.REVIEW && cls !== 'done' && item.key && dueAt(item) <= nowFn() ? h('span.ut-chip.ut-late', overdueText(item)) : null,
           item.repeat && h('span.ut-chip', 'משימה חוזרת'),
           h('span.ut-chip', shiftOf(item)==='morning' ? 'משמרת בוקר' : 'משמרת ערב'),
@@ -2001,7 +2003,7 @@ window.UT_WAGON_IMAGE = "";
     function onDialogKey(e) {
       var d = state.dialog;
       if (!d) return;
-      if (e.key === 'Escape' && !d.saving) { e.preventDefault(); closeDialog(); return; }
+      if (e.key === 'Escape' && !d.saving) { e.preventDefault(); if(d.mode==='approval') deferApproval(d); else closeDialog(); return; }
       if (e.key !== 'Tab') return;
       var nodes = Array.prototype.slice.call(dialogHost.querySelectorAll('input,textarea,button'))
         .filter(function (n) { return !n.disabled; });
@@ -2248,6 +2250,27 @@ window.UT_WAGON_IMAGE = "";
       }
     }, 1000);
 
+    const deferredKey='team52-deferred-approvals:'+me.id;
+    let deferred={};
+    try { deferred=JSON.parse(root.localStorage.getItem(deferredKey)) || {}; } catch(e) {}
+    function canReview(item) {
+      return isAdmin() && item.status===S.REVIEW && item.commanderId===me.id;
+    }
+    function openApproval(item) {
+      if (!canReview(item)) return;
+      openDialog({mode:'approval',base:item,returnFk:'approval-'+item.id});
+      dialogHost.querySelector('button')?.focus();
+    }
+    function saveDeferred() {
+      try { root.localStorage.setItem(deferredKey,JSON.stringify(deferred)); } catch(e) {}
+    }
+    function deferApproval(d) {
+      if(d.saving) return;
+      deferred[d.base.id]=d.base.etag;
+      saveDeferred();
+      closeDialog();
+      refreshApprovals();
+    }
     let approvalRequest = 0;
     async function refreshApprovals() {
       if (!isAdmin() || document.hidden) return;
@@ -2255,12 +2278,21 @@ window.UT_WAGON_IMAGE = "";
       try {
         const items=await api.approvals(me.id);
         if (request!==approvalRequest || state.dialog?.saving) return;
-        const next=items[0], current=state.dialog;
-        if (current && current.mode!=='approval') return;
-        if (!next) { if(current) closeDialog(); return; }
-        if(current && current.base.id===next.id && current.base.etag===next.etag) return;
-        openDialog({mode:'approval',base:next});
-        dialogHost.querySelector('button')?.focus();
+        const pending=new Map(items.map(i=>[String(i.id),i]));
+        let changed=false;
+        for(const id of Object.keys(deferred)){
+          if(pending.get(id)?.etag!==deferred[id]){delete deferred[id];changed=true;}
+        }
+        if(changed)saveDeferred();
+        const current=state.dialog;
+        if(current){
+          if(current.mode!=='approval')return;
+          const active=pending.get(String(current.base.id));
+          if(active){if(active.etag!==current.base.etag)openApproval(active);return;}
+          closeDialog();reloadDay();
+        }
+        const next=items.find(i=>deferred[i.id]!==i.etag);
+        if(next)openApproval(next);
       } catch(e) { console.warn('טעינת בקשות אישור נכשלה',e.message); }
     }
     function renderApproval(d) {
@@ -2279,7 +2311,8 @@ window.UT_WAGON_IMAGE = "";
         h('p','בוצע על ידי '+item.doneBy+' · '+displayValue('doneAt',item.doneAt)),
         h('p','נשלח על ידי '+(item.submittedByName||item.doneBy)),item.notes && h('p','הערות: '+item.notes),
         d.error && h('p.ut-error',{role:'alert'},d.error),
-        h('button.ut-btn.ut-btn-done',{type:'button',disabled:d.saving,onclick:approve},d.saving?'שומר…':'אשר ביצוע'))));
+        h('button.ut-btn.ut-btn-done',{type:'button',disabled:d.saving,onclick:approve},d.saving?'שומר…':'אשר ביצוע'),
+        h('button.ut-btn',{type:'button',disabled:d.saving,onclick:()=>deferApproval(d)},'אבדוק אחר כך'))));
     }
     const approvalTimer=isAdmin()?setInterval(refreshApprovals,15000):null;
     refreshApprovals();
@@ -2556,7 +2589,7 @@ window.UT_WAGON_IMAGE = "";
     return {
       setActor: function (n) { actorName = n; },
       approvals: async function (id) {
-        const res=await sb.from('tasks').select('data').eq('status',S.REVIEW).eq('data->>commanderId',id).order('updated_at').order('id').limit(1);
+        const res=await sb.from('tasks').select('data').eq('status',S.REVIEW).eq('data->>commanderId',id).order('updated_at').order('id');
         return check(res).map(r=>r.data);
       },
       getDay: function (key) { return tasksForDate(key, false); },
