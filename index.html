@@ -1879,7 +1879,7 @@ window.UT_WAGON_IMAGE = "";
             h('div.ut-field',
               h('label.ut-label', { 'for': uid + '-f-time' }, d.repeat ? 'שעה (חובה)' : 'שעה (אופציונלי)'),
               time,
-              editing && d.time ? h('button.ut-btn.ut-btn-link.ut-clear-time', { type: 'button', disabled: d.saving, onclick: function () { d.time = ''; renderDialog(); focusIn(dialogHost, 'f-time'); } }, 'ללא שעה') : null,
+              d.time ? h('button.ut-btn.ut-btn-link.ut-clear-time', { type: 'button', disabled: d.saving, onclick: function () { d.time = ''; renderDialog(); focusIn(dialogHost, 'f-time'); } }, 'ללא שעה') : null,
               d.errs.time ? h('p.ut-error', d.errs.time) : null)),
           assigneePicker(d, assignees),
           h('label.ut-field', 'שיוך למשמרת',
