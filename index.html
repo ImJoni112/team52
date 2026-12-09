@@ -750,7 +750,7 @@ window.UT_WAGON_IMAGE = "";
     function myName() { return (options.me && options.me.display_name) || ''; }
     function isMine(item) {
       var mine = myName();
-      return !!(mine && item.assignees && item.assignees.split(/\s*,\s*/).indexOf(mine) >= 0);
+      return !!(item.personalFor === me.id && mine && item.assignees && item.assignees.split(/\s*,\s*/).indexOf(mine) >= 0);
     }
     var userMessage = '';
 
@@ -1306,8 +1306,7 @@ window.UT_WAGON_IMAGE = "";
     /* משימה אישית = שויכה למשתמש אחד בלבד. היא מופיעה רק בעמוד האישי שלו (והמנהל רואה הכול) */
     function visibleItems() {
       var myId = options.me && options.me.id;
-      if (state.view === 'personal') return state.items.filter(function (i) { return i.personalFor && i.personalFor === myId; });
-      if (isAdmin()) return state.items;
+      if (state.view === 'personal') return state.items.filter(function (i) { return i.personalFor && (i.personalFor === myId || i.creatorId === myId); });
       return state.items.filter(function (i) { return !i.personalFor; });
     }
     function personalName(item) {
@@ -1462,7 +1461,7 @@ window.UT_WAGON_IMAGE = "";
       return (text || '').split(/\s*,\s*/).filter(function (n) { return n && names.indexOf(n) >= 0; });
     }
     function assigneesLine(item) {
-      var list = item.assigneeIds ? options.users().filter(u=>item.assigneeIds.includes(u.id)).map(u=>u.display_name) : userNamesOf(item.assignees);
+      var list = item.personalFor && item.assigneeIds ? options.users().filter(u=>item.assigneeIds.includes(u.id)).map(u=>u.display_name) : userNamesOf(item.assignees);
       return list.length ? h('p.ut-assignees', 'מיועד: ' + list.join(', ')) : null;
     }
     function wagonPicker(d) {
@@ -1897,11 +1896,13 @@ window.UT_WAGON_IMAGE = "";
 
     /* שיוך משימה לאנשים: מנהל בוחר מתוך רשימת המשתמשים, משתמש רגיל רואה בלבד */
     function assigneePicker(d, textInput) {
+      const personal = d.mode === 'new' ? state.view === 'personal' : !!d.base.personalFor;
+      if (!personal) return h('div.ut-field',h('label.ut-label',{for:textInput.id},'שמות המבצעים (אופציונלי)'),textInput);
       var current = userNamesOf(d.assignees);
       if (!isAdmin()) {
         var personalNew = d.mode === 'new' && current.length === 1 && current[0] === myName();
         return h('div.ut-field', h('span.ut-label', 'מיועד למשימה'),
-          h('p.ut-sub', personalNew ? 'משימה אישית שלך. רק אתה והמנהל תראו אותה.'
+          h('p.ut-sub', personalNew ? 'משימה אישית שלך.'
             : current.length ? current.join(', ') : 'לא שויך לאף אחד. רק מנהל יכול לשייך משימות.'));
       }
       const people=options.users();
@@ -1910,7 +1911,7 @@ window.UT_WAGON_IMAGE = "";
       }
       function toggle(id) {
         d.idsChanged=true;
-        d.assigneeIds=d.assigneeIds.includes(id)?d.assigneeIds.filter(x=>x!==id):d.assigneeIds.concat(id);
+        d.assigneeIds=[id];
         d.assignees=people.filter(u=>d.assigneeIds.includes(u.id)).map(u=>u.display_name).join(', ');
         renderDialog();
       }
@@ -1923,7 +1924,7 @@ window.UT_WAGON_IMAGE = "";
             return h('button.ut-person', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: d.saving, 'data-fk': 'person-' + n,
               onclick: function () { toggle(u.id); } }, on ? '✓ ' + n : n);
           })),
-        h('p.ut-sub', 'שיוך לאדם אחד בלבד הופך את המשימה לאישית: היא תופיע רק אצלו, בעמוד "משימות אישיות", ואצלך. שיוך לכמה אנשים משאיר אותה ברשימה הכללית.'));
+        h('p.ut-sub', 'המשימה תופיע במשימות האישיות שלך ושל המשתמש שנבחר.'));
     }
 
     function renderDoneDialog(d, f) {
@@ -1943,8 +1944,10 @@ window.UT_WAGON_IMAGE = "";
       time.value = d.time || '';
       var editing = d.mode === 'doneedit';
       const admins = options.users().filter(u => u.is_admin);
-      if (!d.commander && admins.length === 1) d.commander = admins[0].id;
-      const picker = h('select.ut-input', {id:uid+'-commander', disabled:d.saving, onchange:e=>{d.commander=e.target.value;}},
+      const fixed = d.base.personalFor && d.base.commanderOwned;
+      if (fixed) d.commander=d.base.creatorId;
+      else if (!d.commander && admins.length === 1) d.commander = admins[0].id;
+      const picker = h('select.ut-input', {id:uid+'-commander', disabled:d.saving || !!fixed, onchange:e=>{d.commander=e.target.value;}},
         h('option',{value:''},'בחר מפקד'),admins.map(u=>h('option',{value:u.id},u.display_name+' ('+u.username+')')));
       picker.value=d.commander;
       var dialog = h('div.ut-dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, onkeydown: onDialogKey },
@@ -2032,7 +2035,7 @@ window.UT_WAGON_IMAGE = "";
       var title = d.title.trim(), desc = d.description.replace(/\s+$/, ''), key = d.key;
       if (d.mode === 'new') {
         d.saving = true; renderDialog();
-        api.createItem({ assigneeIds:d.assigneeIds,shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
+        api.createItem({ creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:state.view==='personal'?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
           closeDialog();
           afterSave();
           if (created.key === state.dayKey) {
@@ -2110,7 +2113,7 @@ window.UT_WAGON_IMAGE = "";
         state.watch = r[0].concat(r[1]).filter(function (t) {
           return t.status !== S.REVIEW && t.status !== S.DONE && t.key && D.isValidTime(t.time);
         }).map(function (t) {
-          return { id: t.id, key: t.key, time: t.time, title: t.title, at: D.localToMs(t.key, t.time, tz) };
+          return { personal:!!t.personalFor, id: t.id, key: t.key, time: t.time, title: t.title, at: D.localToMs(t.key, t.time, tz) };
         });
       }, function () { /* שקט: ננסה שוב בסבב הבא */ });
     }
@@ -2132,7 +2135,7 @@ window.UT_WAGON_IMAGE = "";
       if (document.hidden) return;
       var now = nowFn(), fresh = [];
       var page = state.page, alertsPage = page === 'alerts';
-      var schedule = alertsPage ? state.alerts : state.watch;
+      var schedule = alertsPage ? state.alerts : state.watch.filter(t=>state.view==='personal' ? t.personal : !t.personal);
       var active = state.reminders[page].filter(function (r) {
         return schedule.some(function (item) { return item.id === r.id && item.at === r.at && item.at > now; });
       });
