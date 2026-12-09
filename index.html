@@ -750,7 +750,7 @@ window.UT_WAGON_IMAGE = "";
     function myName() { return (options.me && options.me.display_name) || ''; }
     function isMine(item) {
       var mine = myName();
-      return !!(mine && item.assignees && item.assignees.split(/\s*,\s*/).indexOf(mine) >= 0);
+      return !!(item.personalFor === me.id && mine && item.assignees && item.assignees.split(/\s*,\s*/).indexOf(mine) >= 0);
     }
     var userMessage = '';
 
@@ -1944,8 +1944,10 @@ window.UT_WAGON_IMAGE = "";
       time.value = d.time || '';
       var editing = d.mode === 'doneedit';
       const admins = options.users().filter(u => u.is_admin);
-      if (!d.commander && admins.length === 1) d.commander = admins[0].id;
-      const picker = h('select.ut-input', {id:uid+'-commander', disabled:d.saving, onchange:e=>{d.commander=e.target.value;}},
+      const fixed = d.base.personalFor && d.base.commanderOwned;
+      if (fixed) d.commander=d.base.creatorId;
+      else if (!d.commander && admins.length === 1) d.commander = admins[0].id;
+      const picker = h('select.ut-input', {id:uid+'-commander', disabled:d.saving || !!fixed, onchange:e=>{d.commander=e.target.value;}},
         h('option',{value:''},'בחר מפקד'),admins.map(u=>h('option',{value:u.id},u.display_name+' ('+u.username+')')));
       picker.value=d.commander;
       var dialog = h('div.ut-dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, onkeydown: onDialogKey },
@@ -2033,7 +2035,7 @@ window.UT_WAGON_IMAGE = "";
       var title = d.title.trim(), desc = d.description.replace(/\s+$/, ''), key = d.key;
       if (d.mode === 'new') {
         d.saving = true; renderDialog();
-        api.createItem({ creatorId:me.id,assigneeIds:state.view==='personal'?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
+        api.createItem({ creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:state.view==='personal'?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
           closeDialog();
           afterSave();
           if (created.key === state.dayKey) {
