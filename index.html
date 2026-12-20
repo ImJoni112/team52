@@ -678,6 +678,76 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);ba
  .ut-dialog{animation:ut-rise .18s ease-out}
  @keyframes ut-rise{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 }
+
+/* Mobile workspace */
+.launch{min-height:85dvh;display:grid;place-content:center;justify-items:center;gap:16px;color:white;background:#0c0e12;font:800 24px system-ui;letter-spacing:.15em}
+.launch img{width:84px;filter:drop-shadow(0 8px 22px #b1062340)}
+.launch i{height:3px;background:#f33749;border-radius:5px;width:92px}
+.short-label{display:none}
+.admin-nav{display:flex;gap:4px}
+.ut-app .ut-head .admin-nav .ut-page-link{flex:auto;white-space:nowrap;padding:7px 10px;border-color:#ffffff20}
+.welcome{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:0 2px 12px;overflow-wrap:anywhere}
+.welcome strong{font-size:1.18em}
+.welcome span,.deadline small,.command-board small{color:#bbc3ce;font-size:14px}
+.week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0 18px}
+.ut-app .week-day{display:grid;justify-items:center;gap:3px;background:#171b21;border:1px solid #303640;border-radius:14px;padding:7px 0;color:#fff;font:inherit;cursor:pointer}
+.week-day small{color:#bbc3ce}
+.week-day.today b{color:#ff929a}
+.week-day[aria-pressed=true],.load-row[aria-pressed=true],.command-board .hub-metric[aria-pressed=true]{background:#451a24;border-color:#f0414f}
+.week-dots{height:6px;display:flex;gap:3px}
+.week-dots i{width:5px;height:5px;border-radius:50%;background:#bdcfff}
+.week-dots .late{background:#ff545f}
+.week-dots .review{background:#ffc365}
+.week-dots .done{background:#48d6a0}
+.deadline{margin:8px 0;max-width:370px;--meter:#85bfff}
+.deadline.soon{--meter:#ffc260}
+.deadline.urgent{--meter:#ff6373}
+.deadline small{color:var(--meter)}
+.deadline div,.load-track{display:block;height:5px;margin-block:6px;border-radius:9px;background:#ffffff1a;overflow:hidden}
+.deadline span,.load-track i{display:block;min-width:3px;height:100%;background:var(--meter);border-radius:inherit}
+.workloads{padding:16px;background:#16191e;border:1px solid #ffffff14;border-radius:18px;margin-block:14px}
+.workloads h3{margin:0}
+.command-board .load-row,.command-board .command-task{display:grid;width:100%;align-items:center;text-align:start;gap:12px;font:inherit;color:white;cursor:pointer;padding:12px;border:1px solid transparent;border-radius:12px;overflow-wrap:anywhere}
+.command-board .load-row{grid-template-columns:minmax(0,2fr) 3fr 30px;background:transparent}
+.command-board .load-row[aria-pressed=true]{background:#421a22;border-color:#ff505f}
+.load-track i{background:linear-gradient(90deg,#f14a55,#b7162c);min-width:0}
+.command-board .command-task{background:#1c2027;margin-top:8px;grid-template-columns:minmax(0,1fr) auto auto}
+.command-task small{display:block}
+.command-board button:hover{border-color:#ffffff45}
+.ut-app .ut-reminders{inset: max(8px,env(safe-area-inset-top)) 0 auto;margin-inline:auto;width:min(420px,94vw);border-radius:24px;background:#090b10;border:1px solid #9c3540;padding:4px}
+.ut-app .ut-reminders-title{display:block;width:100%;background:none;border:0;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;padding:10px 32px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.ut-reminders-title:after{content:'⌃';position:absolute;left:16px;color:#ff848b}
+.ut-reminders-title[aria-expanded=false]:after{content:'⌄'}
+.ut-reminders-list[hidden]{display:none}
+.ut-app .ut-reminders:not([hidden]) ~ .ut-toasts{top:auto;bottom:16px}
+.approved-feedback{position:fixed;z-index:9900;inset:38% 0 auto;margin:auto;width:max-content;pointer-events:none;padding:20px 32px;border-radius:22px;background:#08271fee;border:1px solid #56e9b5;color:white;text-align:center;box-shadow:0 14px 45px #0007}
+.approved-feedback b{display:block;font-size:44px;color:#61efb4;line-height:1.2}
+.shift-banner[data-sky=dawn] .shift-sky{filter:none;background:radial-gradient(circle at 33% 66%,#ffedbb 0 16px,transparent 17px),linear-gradient(#525583,#f58676 55%,#ffd485)}
+.shift-banner[data-sky=night] .shift-sky{filter:none;background:radial-gradient(circle at 33% 33%,#fff1dc 0 10px,transparent 11px),linear-gradient(#0f1834,#34355d 65%,#663f59)}
+[data-sky=night] .shift-sky:before{content:"";position:absolute;inset:0 0 38%;background:radial-gradient(circle at 17% 38%,white 1px,transparent 1.4px) 0 0/69px 53px,radial-gradient(circle at 74% 12%,#fff9 1px,transparent 1.3px) 0 0/93px 41px}
+@media(max-width:800px){
+ .ut-app .ut-main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+ .ut-app .ut-main .ut-head .ut-pages:has(>:nth-child(5):last-child){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;inset:auto 0 0;width:100%;z-index:8000;gap:3px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#101217fa;border:0;border-top:1px solid #373c44;border-radius:18px 18px 0 0;box-shadow:0 -8px 32px #0005}
+ .ut-app .ut-main .ut-head .ut-pages:has(>:nth-child(5):last-child) .ut-page-link:nth-child(n+1){grid-column:auto;flex-direction:column;font-size:12px;gap:4px;padding:6px 0;min-height:54px}
+ .ut-pages .long-label{display:none}
+ .ut-pages .short-label{display:inline}
+ .ut-app .ut-head .ut-pages .ut-icon{width:21px;height:21px}
+ .ut-app .ut-head-actions{gap:6px}
+ .ut-app .ut-head-actions .ut-new{flex:1 1 125px}
+ .admin-nav{flex:1 1 auto}
+ .ut-app .ut-toasts,.ut-app .ut-reminders:not([hidden]) ~ .ut-toasts{bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:no-preference){
+ .launch img{animation:team-pulse 1.2s ease-in-out infinite alternate}
+ .launch i{animation:team-load .9s ease-in-out infinite alternate}
+ [data-sky=night] .shift-sky:before{animation:team-pulse 2.5s ease-in-out infinite alternate}
+ .approved-feedback{animation:team-check 1.65s both}
+ .ut-reminders-list:not([hidden]){animation:ut-rise .2s ease-out}
+ @keyframes team-load{from{transform:scaleX(.2)}}
+ @keyframes team-pulse{from{opacity:.54}to{opacity:1;transform:scale(1.035)}}
+ @keyframes team-check{0%{opacity:0;transform:scale(.75)}18%,77%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-24px)}}
+}
+.command-results{scroll-margin-bottom:calc(160px + env(safe-area-inset-bottom))}
 </style>
 <div id="app"></div>
 <script src="supabase.js"></script>
@@ -1020,8 +1090,15 @@ window.UT_WAGON_IMAGE = "";
     var main = h('div.ut-main');
     var dialogHost = h('div.ut-dialog-host');
     var toastHost = h('div.ut-toasts', { role: 'status', 'aria-live': 'polite' });
-    var remHeading = h('p.ut-reminders-title', { hidden: true });
-    var remList = h('div.ut-reminders-list');
+    function expandReminders(expanded){
+      remHeading.setAttribute('aria-expanded',String(expanded));
+      remList.hidden=!expanded;
+    }
+    var remHeading = h('button.ut-reminders-title', {
+      type:'button', 'aria-controls':'active-reminders', 'aria-expanded':'true',
+      onclick:()=>expandReminders(remList.hidden)
+    });
+    var remList = h('div.ut-reminders-list',{id:'active-reminders'});
     var remHost = h('section.ut-reminders', { hidden: true, 'aria-label': 'תזכורות פעילות' }, remHeading, remList);
     var remAnnouncement = h('div.ut-reminder-announcer', { role: 'alert', 'aria-atomic': 'true' });
     host.appendChild(main);
@@ -1118,8 +1195,128 @@ window.UT_WAGON_IMAGE = "";
         hub.error?h('button.ut-btn',{onclick:loadHub},hub.error+' · נסה שוב'):hub.loading?h('p.ut-state','טוען משימות…'):
         rows.length?[h('small',rows.length+' משימות · לפי מועד היעד'),rows.map(card)]:h('p.ut-state','אין משימות להצגה בסינון הזה.'));
     }
+    const week={first:'',items:[],version:0};
+    const command={rows:[],loading:true,error:'',version:0,selection:'late',person:''};
+    function inView(item){
+      return state.view==='personal'
+        ? item.personalFor && (item.creatorId===me.id || item.personalFor===me.id || item.assigneeIds?.includes(me.id) || canReview(item))
+        : !item.personalFor;
+    }
+    function weekStart(key){return D.addDays(key,-new Date(key).getUTCDay());}
+    async function loadWeek(){
+      if(state.page!=='tasks')return;
+      const first=weekStart(state.dayKey);
+      const version=++week.version;
+      try{
+        const items=await api.getWeek(first);
+        if(version!==week.version)return;
+        week.first=first;
+        week.items=items;
+        if(state.page==='tasks' && weekStart(state.dayKey)===first)render();
+      }catch(e){
+        if(version===week.version)week.first='';
+      }
+    }
+    function calendarStrip(){
+      const first=weekStart(state.dayKey);
+      const today=D.todayKey(tz,nowFn());
+      const weekly=week.first===first?week.items.filter(inView):[];
+      return h('div.week-strip',{'aria-label':'משימות השבוע'},Array.from({length:7},(_,i)=>{
+        const key=D.addDays(first,i);
+        const items=key===state.dayKey && !state.loading && !state.error ? visibleItems() : weekly;
+        const day=items.filter(t=>t.key===key);
+        const dots=day.map(t=>t.status===S.DONE?'done':t.status===S.REVIEW?'review':dueAt(t)<=nowFn()?'late':'open');
+        const colors=[...new Set(dots)].sort((a,b)=>['late','review','open','done'].indexOf(a)-['late','review','open','done'].indexOf(b));
+        while(colors.length<Math.min(day.length,3))colors.push(colors[0]);
+        return h('button.week-day'+(today===key?'.today':''),{type:'button','aria-label':D.formatLong(key)+(day.length?' · '+day.length+' משימות':''),
+          'aria-pressed':String(key===state.dayKey),onclick:()=>goTo(key)},
+          h('small','אבגדהוש'[i]+'׳'),h('b',String(Number(key.slice(-2)))),
+          h('span.week-dots',{'aria-hidden':'true'},colors.map(c=>h('i.'+c))));
+      }));
+    }
+    function greeting(){
+      const now=nowFn(),hour=Number(D.timeKey(now,tz).slice(0,2));
+      const label=hour<5?'לילה טוב':hour<12?'בוקר טוב':hour<17?'צהריים טובים':'ערב טוב';
+      const today=D.todayKey(tz,now);
+      const items=visibleItems().filter(t=>t.key===today);
+      const count=items.filter(t=>t.status!==S.DONE && t.status!==S.REVIEW).length;
+      return h('div.welcome',h('strong',label+', '+myName()),
+        state.dayKey===today && !state.loading && !state.error && h('span',count===0?'אין משימות פתוחות להיום':count===1?'משימה פתוחה אחת להיום':count+' משימות פתוחות להיום'));
+    }
+    function deadlineMeter(item){
+      if(item.status===S.REVIEW || item.status===S.DONE)return null;
+      const due=dueAt(item),now=nowFn();
+      const start=D.localToMs(item.key,'00:00',tz);
+      if(now<start || due<=now)return null;
+      const remaining=Math.ceil((due-now)/60000);
+      const pct=Math.min(100,100*(due-now)/Math.max(1,due-start));
+      const label=remaining>=60?Math.floor(remaining/60)+' שע׳'+(remaining%60?' ו־'+remaining%60+' דק׳':''):remaining+' דק׳';
+      return h('div.deadline'+(remaining<=10?'.urgent':remaining<=30?'.soon':''),
+        h('small','נותרו '+label+(item.time?'':' לסיום המשמרת')),
+        h('div',h('span',{style:'width:'+pct+'%'})));
+    }
+    async function loadCommand(){
+      if(!isAdmin() || state.page!=='command')return;
+      const version=++command.version;
+      try{
+        const rows=await api.getHub(D.todayKey(tz,nowFn()),false);
+        if(version!==command.version)return;
+        command.rows=rows.filter(t=>!t.personalFor || t.creatorId===me.id || t.personalFor===me.id ||
+          t.assigneeIds?.includes(me.id) || canReview(t));
+        command.error='';
+      }catch(e){
+        if(version!==command.version)return;
+        command.error='טעינת נתוני המפקד נכשלה';
+      }
+      command.loading=false;
+      if(state.page==='command')render();
+    }
+    function commanderBoard(){
+      if(!isAdmin())return null;
+      if(command.error)return h('button.ut-btn',{onclick:loadCommand},command.error+' · נסה שוב');
+      if(command.loading)return h('p.ut-state','טוען תמונת מצב…');
+      const now=nowFn(),today=D.todayKey(tz,now);
+      const rows=command.rows;
+      const active=t=>t.status!==S.DONE && t.status!==S.REVIEW;
+      const daily=rows.filter(t=>t.key===today);
+      const groups={
+        today:daily,
+        done:daily.filter(t=>t.status===S.DONE),
+        late:rows.filter(t=>active(t) && dueAt(t)<=now),
+        review:rows.filter(canReview)
+      };
+      const percent=daily.length?Math.round(groups.done.length*100/daily.length):0;
+      const people=options.users().filter(u=>!u.is_admin);
+      const loads=people.map(user=>({user,items:rows.filter(t=>active(t) && t.personalFor &&
+        (t.personalFor===user.id || t.assigneeIds?.includes(user.id)))})).sort((a,b)=>b.items.length-a.items.length);
+      const peak=Math.max(1,...loads.map(row=>row.items.length));
+      function select(key,id=''){
+        command.selection=key;
+        command.person=id;
+        render();
+        main.querySelector('.command-results')?.scrollIntoView?.({block:'nearest'});
+      }
+      const labels={today:'משימות להיום',done:'הושלמו היום',late:'באיחור',review:'ממתינות לאישור שלי'};
+      const chosen=loads.find(l=>l.user.id===command.person);
+      const key=chosen?'person':groups[command.selection]?command.selection:'late';
+      const items=(chosen?chosen.items:groups[key]).slice().sort((a,b)=>dueAt(a)-dueAt(b));
+      return h('section.ut-hub.command-board',
+        h('div.ut-hub-head',h('h2','תמונת מצב למפקד'),h('small',D.formatLong(today)+' · לפי המשימות שבגישה שלך'),
+          h('div.hub-overview',h('div.hub-ring',{style:'--pct:'+percent+'%'},h('div',h('strong',{dir:'ltr'},daily.length?percent+'%':'—'),h('small','הושלמו היום'))),
+          h('div.ut-hub-metrics',Object.keys(groups).map(k=>h('button.hub-metric.'+(k==='today'?'open':k),
+            {type:'button','aria-pressed':String(k===key),onclick:()=>select(k)},h('i'),h('span',labels[k]),h('b',String(groups[k].length))))))),
+        h('section.workloads',h('h3','עומס לפי חייל'),h('small','משימות אישיות פתוחות בכל התאריכים. משימה משותפת נספרת לכל מקבל.'),
+          loads.length?loads.map(({user,items})=>h('button.load-row',{type:'button','aria-pressed':String(command.person===user.id),onclick:()=>select('person',user.id)},
+            h('span',user.display_name+(people.some(p=>p.id!==user.id&&p.display_name===user.display_name)?' ('+user.username+')':'')),
+            h('span.load-track',h('i',{style:'width:'+100*items.length/peak+'%'})),h('b',String(items.length)))):h('p.ut-empty','אין משתמשים רגילים')),
+        h('h3.command-results',chosen?'משימות של '+chosen.user.display_name:labels[key]),
+        items.length?items.map(t=>h('button.command-task',{type:'button',onclick:()=>canReview(t)?openApproval(t):openHubItem(t)},
+          h('span',h('strong',t.title),h('small',D.formatShort(t.key)+' · '+(t.time || (shiftOf(t)==='morning'?'16:00':'23:00'))+' · '+(t.personalFor?'אישית':'כללית'))),
+          h('span.ut-chip',canReview(t)?'לבדיקה':statusLabel(t)),UT.icon('next'))):h('p.ut-empty','אין משימות בקבוצה זו'));
+    }
     function pageFromLocation() {
       var h = root.location.hash;
+      if (h === '#command' && isAdmin()) return 'command';
       if (h === '#users' && isAdmin()) return 'users';
       if (h === '#hub') return 'hub';
       if (h === '#roster') return 'roster';
@@ -1136,6 +1333,8 @@ window.UT_WAGON_IMAGE = "";
       state.page = page;
       state.view = view;
       if(page==='hub') loadHub();
+      if(page==='command')loadCommand();
+      root.scrollTo(0,0);
       remHost.hidden = true;
       remAnnouncement.textContent = '';
       render();
@@ -1188,6 +1387,8 @@ window.UT_WAGON_IMAGE = "";
       Promise.all([api.getDay(key), isToday ? api.getOlderOpen(key) : Promise.resolve([])]).then(function (groups) {
         var items = groups[0].concat(groups[1]);
         if (token !== loadToken) return;
+        if(state.page==='tasks' && state.items.some(old=>old.status===S.REVIEW && inView(old) &&
+          items.some(t=>t.id===old.id && t.status===S.DONE)))approvedFeedback();
         state.items = items; state.loading = false; state.error = null;
         render();
       }, function (err) {
@@ -1202,6 +1403,7 @@ window.UT_WAGON_IMAGE = "";
       if (!D.isValidKey(key)) return;
       state.dayKey = key; state.menuOpen = null;
       loadDay(key);
+      loadWeek();
     }
     function goToday() { goTo(D.todayKey(tz, nowFn())); }
 
@@ -1345,7 +1547,7 @@ window.UT_WAGON_IMAGE = "";
       var alertsPage = state.page === 'alerts';
       host.classList.toggle('ut-alerts', alertsPage);
       main.textContent = '';
-      var parts = [header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page === 'hub' ? [taskHub()] : state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [shiftClock(), banners(), dayNav(), summary(), body()]);
+      var parts = [header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page==='command' ? [commanderBoard()] : state.page === 'hub' ? [taskHub()] : state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [greeting(),shiftClock(), banners(), dayNav(), calendarStrip(), summary(), body()]);
       parts.forEach(function (p) { if (p) main.appendChild(p); });
       restoreFocus(main, f);
     }
@@ -1357,7 +1559,7 @@ window.UT_WAGON_IMAGE = "";
           h('img.ut-head-logo', { src: unitLogo, alt: 'סמל היחידה', width: 68, height: 68 }),
           h('div.ut-head-text',
             h('h1.ut-title', 'תחנות 52'),
-            h('p.ut-sub', state.page === 'hub' ? 'מרכז משימות' : state.page === 'roster' ? 'סידור משמרות שבועי' : state.page === 'users' ? 'ניהול משתמשים' : alertsPage ? 'התראות ותזכורות' : state.view === 'personal' ? 'המשימות האישיות שלי' : 'משימות לפי יום'),
+            h('p.ut-sub', state.page==='command'?'לוח מפקד':state.page === 'hub' ? 'מרכז משימות' : state.page === 'roster' ? 'סידור משמרות שבועי' : state.page === 'users' ? 'ניהול משתמשים' : alertsPage ? 'התראות ותזכורות' : state.view === 'personal' ? 'המשימות האישיות שלי' : 'משימות לפי יום'),
             h('p.ut-account',
               UT.icon('user'), h('strong', myName()),
               isAdmin() && h('span.ut-admin-badge', 'מנהל'),
@@ -1369,10 +1571,11 @@ window.UT_WAGON_IMAGE = "";
             pageLink('hub','מרכז משימות','dashboard'),
             pageLink('personal', 'משימות אישיות', 'personal'),
             pageLink('alerts', 'התראות', 'bell'),
-            pageLink('roster', 'סידור משמרות', 'calendar'),
-            isAdmin() && pageLink('users', 'משתמשים', 'user')),
+            pageLink('roster', 'סידור משמרות', 'calendar')),
+          isAdmin() && h('nav.admin-nav',{'aria-label':'ניהול'},
+            pageLink('command','לוח מפקד','dashboard'),pageLink('users','משתמשים','user')),
           /* משימה כללית חדשה - רק מנהל. משתמש רגיל מוסיף משימה אישית מעמוד "משימות אישיות", ותזכורת מעמוד "התראות" */
-          state.page !== 'hub' && state.page !== 'roster' && state.page !== 'users' && (alertsPage || isAdmin() || state.view === 'personal') && h('button.ut-btn.ut-btn-primary.ut-new',
+          state.page !== 'command' && state.page !== 'hub' && state.page !== 'roster' && state.page !== 'users' && (alertsPage || isAdmin() || state.view === 'personal') && h('button.ut-btn.ut-btn-primary.ut-new',
             { type: 'button', 'data-fk': 'new', onclick: alertsPage ? openNewAlert : openNew },
             UT.icon('plus'), alertsPage ? (isAdmin() ? 'התראה חדשה' : 'תזכורת חדשה') : state.view === 'personal' ? 'משימה אישית חדשה' : 'משימה חדשה')));
     }
@@ -1523,7 +1726,8 @@ window.UT_WAGON_IMAGE = "";
         : page === 'tasks' ? state.page === 'tasks' && state.view === 'all' : state.page === page;
       return h('a.ut-page-link', {
         href: '#' + page, 'aria-current': current ? 'page' : null, 'data-fk': 'nav-' + page
-      }, UT.icon(icon), label);
+      }, UT.icon(icon), h('span.long-label',label),
+        h('span.short-label',({hub:'מרכז',personal:'אישיות',roster:'משמרות'})[page] || label));
     }
 
     function rosterBoard() {
@@ -1693,6 +1897,8 @@ window.UT_WAGON_IMAGE = "";
     function updateShift(el,now) {
       const reading=clockText(now);
       el.dataset.period=reading.period;
+      const hour=Number(reading.time.slice(0,2));
+      el.dataset.sky=hour<5 || hour>=19?'night':hour<8?'dawn':hour<16?'day':'sunset';
       el.querySelector('.shift-label').textContent=reading.label;
       el.querySelector('.shift-time').textContent=reading.time;
       el.querySelector('.shift-caption').textContent=reading.caption;
@@ -1791,7 +1997,7 @@ window.UT_WAGON_IMAGE = "";
           item.status !== S.REVIEW && cls !== 'done' && item.key && dueAt(item) <= nowFn() ? h('span.ut-chip.ut-late', overdueText(item)) : null,
           item.repeat && h('span.ut-chip', 'משימה חוזרת'),
           h('span.ut-chip', shiftOf(item)==='morning' ? 'משמרת בוקר' : 'משמרת ערב'),
-          whenLine(item),
+          whenLine(item),deadlineMeter(item),
           assigneesLine(item),
           item.description ? h('p.ut-task-desc', item.description) : null,
           doneInfo(item),
@@ -1944,6 +2150,7 @@ window.UT_WAGON_IMAGE = "";
     }
     /* עדכון שהגיע מהשרת (משתמש אחר שינה משהו) */
     function onRemoteChange(kind) {
+      if (['tasks','users','sync'].includes(kind))loadCommand();
       if (state.page==='hub' && ['tasks','users','sync'].includes(kind)) loadHub();
       if (kind === 'tasks' || kind === 'sync') refreshApprovals();
       if (kind === 'sync' || (kind === 'roster' && (state.page === 'roster'||state.page==='tasks'))) render();
@@ -2513,7 +2720,7 @@ window.UT_WAGON_IMAGE = "";
     }
 
     function checkReminders(forceRender) {
-      if (state.page === 'hub' || state.page === 'roster' || state.page === 'users') return;
+      if (state.page === 'command' || state.page === 'hub' || state.page === 'roster' || state.page === 'users') return;
       if (document.hidden) return;
       var now = nowFn(), fresh = [];
       var page = state.page, alertsPage = page === 'alerts';
@@ -2550,7 +2757,12 @@ window.UT_WAGON_IMAGE = "";
         }).join('. ');
       }
     }
-    function afterSave() { if(state.page==='hub')loadHub(); return refreshWatch().then(function () { checkReminders(); }); }
+    function afterSave() {
+      loadWeek();
+      if(state.page==='hub')loadHub();
+      if(state.page==='command')loadCommand();
+      return refreshWatch().then(function () { checkReminders(); });
+    }
 
     function dismissReminder(id) {
       var page = state.page;
@@ -2570,8 +2782,8 @@ window.UT_WAGON_IMAGE = "";
       });
       remList.textContent = '';
       remHost.hidden = !ordered.length;
-      remHeading.hidden = ordered.length < 2;
-      remHeading.textContent = ordered.length + ' תזכורות פעילות';
+      if(fresh.length || !ordered.length)expandReminders(true);
+      remHeading.textContent = ordered.length===1?'תזכורת · '+ordered[0].title:ordered.length+' תזכורות פעילות';
       ordered.forEach(function (r) {
         var cardClass = 'div.ut-reminder.ut-reminder-' + r.kind + (fresh.indexOf(r) >= 0 ? '.ut-reminder-enter' : '');
         remList.appendChild(h(cardClass,
@@ -2598,13 +2810,17 @@ window.UT_WAGON_IMAGE = "";
     function autoRefreshDay() {
       if (state.page !== 'tasks' || state.dialog || state.loading || Object.keys(state.noteEdit).length || Object.keys(state.busy).length) return;
       var today = D.todayKey(tz, nowFn());
-      if (today !== lastToday && state.dayKey === lastToday) state.dayKey = today;
+      if (today !== lastToday && state.dayKey === lastToday) {
+        state.dayKey = today;
+        loadWeek();
+      }
       lastToday = today;
       loadDay(state.dayKey, { silent: true, quiet: true });
     }
     function onVisible() {
       if (document.hidden) return;
       if(state.page==='hub')loadHub();
+      if(state.page==='command')loadCommand();
       refreshApprovals();
       checkReminders(true);
       if (state.page === 'tasks') { autoRefreshDay(); afterSave(); }
@@ -2615,8 +2831,13 @@ window.UT_WAGON_IMAGE = "";
     watchTimer = setInterval(function () { if (state.page === 'tasks' && !document.hidden) afterSave(); }, 120000);
     let clockMinute = Math.floor(nowFn()/60000);
     dayTimer = setInterval(() => {
-      if (document.hidden || state.page !== 'tasks') return;
+      if(document.hidden)return;
       const now = nowFn(), minute = Math.floor(now/60000);
+      if(state.page==='command' && minute!==clockMinute){
+        clockMinute=minute;
+        loadCommand();
+      }
+      if(state.page!=='tasks')return;
       if (minute !== clockMinute) {
         if (D.todayKey(tz,now)!==D.todayKey(tz,clockMinute*60000)) store.loadRoster().then(()=>store.emit('roster'));
         clockMinute = minute;
@@ -2671,6 +2892,12 @@ window.UT_WAGON_IMAGE = "";
         if(next)openApproval(next);
       } catch(e) { console.warn('טעינת בקשות אישור נכשלה',e.message); }
     }
+    function approvedFeedback(){
+      if(host.querySelector('.approved-feedback'))return;
+      const badge=h('div.approved-feedback',{role:'status'},h('b',{'aria-hidden':'true'},'✓'),'הביצוע אושר');
+      host.appendChild(badge);
+      setTimeout(()=>badge.remove(),1700);
+    }
     function renderApproval(d) {
       const item=d.base;
       const approve=async ()=>{
@@ -2678,7 +2905,7 @@ window.UT_WAGON_IMAGE = "";
         d.saving=true;renderDialog();
         try {
           await api.updateItem(item.id,{status:S.DONE},item.etag);
-          closeDialog();reloadDay();afterSave();refreshApprovals();
+          closeDialog();approvedFeedback();reloadDay();afterSave();refreshApprovals();
         } catch(e) { d.saving=false;d.error=e.message;renderDialog();refreshApprovals(); }
       };
       dialogHost.appendChild(h('div.ut-overlay.ut-approval',h('section.ut-dialog',{role:'alertdialog','aria-modal':'true','aria-label':'בקשת אישור ביצוע',onkeydown:onDialogKey},
@@ -2692,7 +2919,6 @@ window.UT_WAGON_IMAGE = "";
     }
     const approvalTimer=isAdmin()?setInterval(refreshApprovals,15000):null;
     refreshApprovals();
-    if(state.page==='hub')loadHub();
     /* ---------- התחלה ---------- */
     syncAlerts();
     render();
@@ -2971,6 +3197,20 @@ window.UT_WAGON_IMAGE = "";
         const res=await sb.from('tasks').select('data').eq('status',S.REVIEW).eq('data->>commanderId',id).order('updated_at').order('id');
         return check(res).map(r=>r.data);
       },
+      getWeek: async function(first){
+        const last=D.addDays(first,6);
+        const [res,series,overrides]=await Promise.all([
+          sb.from('tasks').select('data,personal_for').gte('key',first).lte('key',last).neq('status',DELETED),
+          seriesList(),overrideIds()
+        ]);
+        const rows=check(res).map(r=>({...r.data,personalFor:r.personal_for}));
+        for(const group of series){
+          for(let key=first;key<=last;key=D.addDays(key,1)){
+            if(matches(group,key) && !overrides.has(group.id+'/'+key))rows.push(occurrence(group,key));
+          }
+        }
+        return rows;
+      },
       getHub: async function(day,exact){
         if(exact)return tasksForDate(day,false);
         const rows=[];
@@ -3129,7 +3369,7 @@ window.UT_WAGON_IMAGE = "";
     if (started || !session) return;
     started = true;
     hostEl.textContent = '';
-    hostEl.appendChild(h('p.ut-state', 'טוען…'));
+    showLaunch();
     var store = makeStore(), me = null;
     /* שיוך לאדם אחד בלבד (שהוא משתמש במערכת) = משימה אישית שלו */
     var api = makeApi();
@@ -3202,6 +3442,12 @@ window.UT_WAGON_IMAGE = "";
     });
   }
 
+  function showLaunch(){
+    hostEl.textContent='';
+    hostEl.appendChild(h('div.launch',{role:'status','aria-label':'טוען את תחנות 52'},
+      h('img',{src:UT.unitLogo,alt:''}),h('strong',{dir:'ltr'},'TEAM52'),h('i')));
+  }
+  showLaunch();
   sb.auth.getSession().then(function (res) {
     if (res.data && res.data.session) start(res.data.session);
     else showLogin();
