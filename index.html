@@ -753,7 +753,8 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);ba
 .ut-hub{min-width:0;grid-template-columns:minmax(0,1fr)}
 .ut-hub .ut-hub-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sheet-meta{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:-6px}
-.task-sheet{min-width:0;max-height:68vh;max-height:68dvh;overflow:auto;scrollbar-color:#656975 #17191e;border:1px solid #3c4049;border-radius:16px;background:#14171b;isolation:isolate;scroll-padding-top:52px;scroll-padding-inline-start:clamp(132px,37vw,240px)}
+@media(min-width:1051px){.ut-app.hub-wide{max-width:none}}
+.task-sheet{touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain;min-width:0;max-height:68vh;max-height:68svh;overflow:auto;scrollbar-color:#656975 #17191e;border:1px solid #3c4049;border-radius:16px;background:#14171b;isolation:isolate;scroll-padding-top:52px;scroll-padding-inline-start:clamp(132px,37vw,240px)}
 .task-sheet table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.5;text-align:start;color:#e4e8ef}
 .task-sheet tr{--row:#181b20}
 .task-sheet tbody tr:nth-child(even){--row:#1d2127}
@@ -1178,6 +1179,76 @@ window.UT_WAGON_IMAGE = "";
     function openHubItem(item){
       goTo(item.key);
       root.location.hash=item.personalFor?'personal':'tasks';
+    }
+    function enableSheetScroll(sheet){
+      // Keep native vertical scrolling and pinch zoom. A horizontal swipe moves only the columns.
+      let swipe=null;
+      let frame=0;
+      function stopGlide(){
+        cancelAnimationFrame(frame);
+        frame=0;
+      }
+      sheet.addEventListener('touchstart',event=>{
+        stopGlide();
+        const touch=event.touches[0];
+        swipe=event.touches.length===1?{
+          x:touch.clientX,y:touch.clientY,left:sheet.scrollLeft,
+          time:event.timeStamp,velocity:0,horizontal:false
+        }:null;
+      },{passive:true});
+      sheet.addEventListener('touchmove',event=>{
+        if(!swipe || event.touches.length!==1)return;
+        const touch=event.touches[0];
+        const dx=touch.clientX-swipe.x;
+        if(!swipe.horizontal){
+          const dy=touch.clientY-swipe.y;
+          if(Math.max(Math.abs(dx),Math.abs(dy))<4)return;
+          if(Math.abs(dy)>=Math.abs(dx)){
+            swipe=null;
+            return;
+          }
+          swipe.horizontal=true;
+        }
+        if(event.cancelable)event.preventDefault();
+        const elapsed=Math.max(8,event.timeStamp-swipe.time);
+        const previous=sheet.scrollLeft;
+        sheet.scrollLeft=swipe.left-dx;
+        swipe.velocity=(sheet.scrollLeft-previous)/elapsed;
+        swipe.time=event.timeStamp;
+      },{passive:false});
+      sheet.addEventListener('touchcancel',()=>{swipe=null;});
+      sheet.addEventListener('touchend',event=>{
+        const last=swipe;
+        swipe=null;
+        if(!last?.horizontal || event.timeStamp-last.time>80 ||
+           matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+        let speed=Math.max(-3,Math.min(3,last.velocity));
+        let time=performance.now();
+        function glide(now){
+          if(!sheet.isConnected || Math.abs(speed)<0.05)return;
+          const dt=Math.min(32,Math.max(1,now-time));
+          time=now;
+          const before=sheet.scrollLeft;
+          sheet.scrollLeft+=speed*dt;
+          if(sheet.scrollLeft===before)return;
+          speed*=Math.exp(-dt/200);
+          frame=requestAnimationFrame(glide);
+        }
+        frame=requestAnimationFrame(glide);
+      },{passive:true});
+
+      // Trackpads may send both deltas throughout a single gesture.
+      let wheelTime=-Infinity, horizontal=false;
+      sheet.addEventListener('wheel',event=>{
+        stopGlide();
+        if(event.ctrlKey || event.shiftKey || !event.cancelable)return;
+        if(event.timeStamp-wheelTime>140)horizontal=Math.abs(event.deltaX)>Math.abs(event.deltaY);
+        wheelTime=event.timeStamp;
+        if(!horizontal)return;
+        event.preventDefault();
+        const unit=event.deltaMode===1?16:event.deltaMode===2?sheet.clientWidth:1;
+        sheet.scrollLeft+=event.deltaX*unit;
+      },{passive:false});
     }
     function taskHub(){
       const users=options.users();
@@ -1660,11 +1731,13 @@ window.UT_WAGON_IMAGE = "";
       const previousLeft=previousSheet?.scrollLeft, previousTop=previousSheet?.scrollTop;
       var alertsPage = state.page === 'alerts';
       host.classList.toggle('ut-alerts', alertsPage);
+      host.classList.toggle('hub-wide',state.page==='hub');
       main.textContent = '';
       var parts = [header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page==='command' ? [commanderBoard()] : state.page === 'hub' ? [taskHub()] : state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [greeting(),shiftClock(), banners(), dayNav(), calendarStrip(), summary(), body()]);
       parts.forEach(function (p) { if (p) main.appendChild(p); });
       restoreFocus(main, f);
       const sheet=main.querySelector('.task-sheet');
+      if(sheet)enableSheetScroll(sheet);
       if(previousSheet && sheet){
         sheet.scrollLeft=previousLeft;
         sheet.scrollTop=previousTop;
