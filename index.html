@@ -4,9 +4,37 @@
 .ut-hub h2,.ut-hub h3,.ut-hub p{margin:0}
 .ut-hub-bar,.ut-hub-tags{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .ut-hub-tags{justify-content:flex-start}
-.ut-hub-metrics,.ut-hub-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.ut-hub-metrics{margin-top:18px;border-top:1px solid #ffffff26;padding-top:14px}
-.ut-hub-metrics strong{display:block;font-size:26px;line-height:1.3;font-variant-numeric:tabular-nums}
+.ut-hub-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .ut-hub .ut-hub-head{background:radial-gradient(ellipse at 100% 0%,#7b1b255e,transparent 63%),linear-gradient(120deg,#141619,#202127);box-shadow:0 12px 30px #0003}
+.ut-hub-head h2{font-size:clamp(22px,4vw,29px);letter-spacing:-.65px}
+.hub-overview{display:grid;grid-template-columns:minmax(104px,22%) 1fr;align-items:center;gap:20px;margin-top:18px;padding-top:18px;border-top:1px solid #ffffff21}
+.hub-ring{width:100%;max-width:140px;aspect-ratio:1;display:grid;place-items:center;justify-self:center;border-radius:50%;background:conic-gradient(#ff575c,#d51a27 var(--pct),#ffffff1c var(--pct));box-shadow:0 0 0 4px #ffffff08}
+.hub-ring>div{width:86%;height:86%;border-radius:50%;background:#1d1a20;display:grid;align-content:center;text-align:center}
+.hub-ring strong{font-size:clamp(23px,5vw,35px);font-variant-numeric:tabular-nums;line-height:1.2}
+.ut-hub-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ut-hub .open{--tone:#c2cbd8}
+.ut-hub .review{--tone:#ffcd73}
+.ut-hub .late{--tone:#ff747c}
+.ut-hub .done{--tone:#77deb2}
+.hub-metric{display:flex;align-items:center;gap:8px;font:inherit;font-size:15px;background:#ffffff06;color:#eee;border:1px solid #ffffff17;border-radius:12px;padding:11px;cursor:pointer;text-align:right;min-height:48px}
+.hub-metric i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--tone)}
+.hub-metric b{font-size:24px;margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.hub-metric[aria-pressed=true],.hub-metric:hover{border-color:var(--tone);background:#ffffff12}
+.ut-hub .ut-hub-row{border-inline-start:3px solid var(--tone);color:#fff;transition:background .18s}
+.ut-hub .hub-state{color:var(--tone);font-weight:700}
+.ut-hub-info strong{font-size:18px}
+.ut-hub-row time bdi{font-size:15px;color:#f5f5f5;margin-top:5px}
+.ut-hub .ut-hub-row time{color:var(--tone)}
+.ut-hub .ut-hub-filters{background:#15171b}
+@media(max-width:560px){
+ .hub-overview{grid-template-columns:32% 1fr;gap:14px}
+ .ut-hub-metrics{grid-template-columns:1fr;gap:2px}
+ .hub-metric{min-height:44px;padding:4px 8px;font-size:14px;border-color:transparent;background:transparent}
+ .hub-metric b{font-size:19px}
+ .ut-hub .hub-ring small{font-size:12px}
+ .ut-hub-head>.ut-hub-bar>.ut-hub-tags{width:100%}
+ .ut-hub-head .ut-btn{flex:1}
+}
 .ut-hub small,.ut-hub label{color:#bfc5ce;font-size:14px}
 .ut-hub label{min-width:0;display:grid;gap:6px}
 .ut-hub .ut-input{min-width:0;width:100%;box-sizing:border-box}
@@ -806,7 +834,7 @@ window.UT_WAGON_IMAGE = "";
     host.appendChild(dialogHost);
     host.appendChild(toastHost);
 
-    const hub={date:'',author:'',person:'',scope:'',rows:[],loading:true,error:'',version:0};
+    const hub={status:'',date:'',author:'',person:'',scope:'',rows:[],loading:true,error:'',version:0};
     async function loadHub(){
       const version=++hub.version;
       hub.loading=true;
@@ -827,45 +855,72 @@ window.UT_WAGON_IMAGE = "";
       root.location.hash=item.personalFor?'personal':'tasks';
     }
     function taskHub(){
-      const author=t=>options.users().find(u=>u.id===t.creatorId)?.display_name || t.history?.[0]?.actor || 'לא צוין';
-      const open=t=>t.status!==S.DONE && t.status!==S.REVIEW;
-      const late=t=>open(t) && dueAt(t)<=nowFn();
-      const rows=hub.rows.filter(t=>(!hub.date || t.key===hub.date) &&
-        (!hub.author || author(t)===hub.author) && (!hub.person || performerNames(t).includes(hub.person)) &&
-        (!hub.scope || (t.personalFor?'personal':'all')===hub.scope));
+      const users=options.users();
+      const managers=users.filter(u=>u.is_admin);
+      const recipients=users.filter(u=>!u.is_admin);
+      const name=u=>users.some(p=>p.id!==u.id && p.display_name===u.display_name)
+        ? u.display_name+' ('+u.username+')' : u.display_name;
+      const author=t=>users.find(u=>u.id===t.creatorId)?.display_name || t.history?.[0]?.actor || 'לא צוין';
+      const giver=managers.find(u=>u.id===hub.author);
+      const recipient=recipients.find(u=>u.id===hub.person);
+      const now=nowFn();
+      const late=t=>t.status!==S.DONE && t.status!==S.REVIEW && dueAt(t)<=now;
+      function matchesRecipient(t){
+        if(!recipient)return true;
+        if(t.personalFor)return t.personalFor===recipient.id || t.assigneeIds?.includes(recipient.id);
+        return performerNames(t).includes(recipient.display_name);
+      }
+      const matching=hub.rows.filter(t=>(!hub.date || t.key===hub.date) &&
+        (!giver || (t.creatorId ? t.creatorId===giver.id : author(t)===giver.display_name)) &&
+        matchesRecipient(t) && (!hub.scope || (t.personalFor?'personal':'all')===hub.scope));
+      function category(t){
+        if(t.status===S.DONE)return 'done';
+        if(t.status===S.REVIEW)return 'review';
+        return late(t)?'late':'open';
+      }
+      const totals={done:0,late:0,open:0,review:0};
+      matching.forEach(t=>totals[category(t)]++);
+      const rows=matching.filter(t=>!hub.status || category(t)===hub.status);
       rows.sort((a,b)=>Number(a.status===S.DONE)-Number(b.status===S.DONE) || dueAt(a)-dueAt(b));
-      function filter(label,key,values){
+      const percent=matching.length?Math.round(100*totals.done/matching.length):0;
+      function filter(label,key,people){
         const input=h('select.ut-input',{onchange:e=>{hub[key]=e.target.value;render();}},
-          h('option',{value:''},'הכול'),[...new Set(values.concat(hub[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he')).map(v=>h('option',{value:v},v)));
-        input.value=hub[key];
+          h('option',{value:''},'הכול'),people.map(u=>h('option',{value:u.id},name(u))));
+        input.value=people.some(u=>u.id===hub[key])?hub[key]:'';
         return h('label',label,input);
       }
-      function metric(label,count,style){
-        return h('div',h('strong.'+style,String(count)),h('small',label));
+      function metric(label,key){
+        return h('button.hub-metric.'+key,{type:'button','aria-pressed':String(hub.status===key),
+          onclick:()=>{hub.status=hub.status===key?'':key;render();}},
+          h('i',{'aria-hidden':'true'}),h('span',label),h('b',String(totals[key])));
       }
       function card(t){
         const time=t.time || (shiftOf(t)==='morning'?'16:00':'23:00');
         const people=performerNames(t).join(', ');
-        return h('button.ut-hub-row'+(late(t)?'.late':''),{type:'button',onclick:()=>openHubItem(t)},
-          h('time',{datetime:t.key},h('b',t.key.slice(8)+'.'+t.key.slice(5,7)),h('small',t.key.slice(0,4)),time),
+        return h('button.ut-hub-row.'+category(t),{type:'button',onclick:()=>openHubItem(t)},
+          h('time',{datetime:t.key},h('b',t.key.slice(8)+'.'+t.key.slice(5,7)),h('small',t.key.slice(0,4)),h('bdi',time)),
           h('span.ut-hub-info',h('span.ut-hub-tags',h('span.ut-chip',t.personalFor?'אישית':'כללית'),
-            h('small',late(t)?'באיחור':statusLabel(t)),t.repeat && h('small','חוזרת')),
-            h('strong',t.title),h('small','נותן המשימה: '+author(t)),people && h('small','מבצעים: '+people)),
+            h('small.hub-state',late(t)?'באיחור':statusLabel(t)),t.repeat && h('small','חוזרת')),
+            h('strong',t.title),h('small','נותן המשימה: '+author(t)),people && h('small','מקבלי המשימה: '+people)),
           h('span',{'aria-hidden':'true'},'←'));
       }
       return h('section.ut-hub',
         h('div.ut-hub-head',h('div.ut-hub-bar',h('h2','מרכז משימות'),
           h('div.ut-hub-tags',isAdmin() && h('button.ut-btn.ut-btn-primary',{type:'button',onclick:()=>openNew('all')},'+ כללית'),
           h('button.ut-btn',{type:'button',onclick:()=>openNew('personal')},'+ אישית'))),
-          h('div.ut-hub-metrics',metric('פתוחות',rows.filter(open).length,'open'),metric('מתוכן באיחור',rows.filter(late).length,'late'),metric('ממתינות לאישור',rows.filter(t=>t.status===S.REVIEW).length,'review'))),
+          h('div.hub-overview',
+            h('div.hub-ring',{style:'--pct:'+percent+'%', 'aria-label':totals.done+' מתוך '+matching.length+' הושלמו'},
+              h('div',h('strong',{dir:'ltr'},matching.length?percent+'%':'—'),h('small','הושלמו'))),
+            h('div.ut-hub-metrics',metric('פתוחות בזמן','open'),metric('באיחור','late'),
+              metric('ממתינות לאישור','review'),metric('הושלמו','done')))),
         h('div.ut-hub-filters',
           h('label','תאריך יעד',h('input.ut-input',{type:'date',value:hub.date,onchange:e=>{hub.date=e.target.value;loadHub();render();}})),
-          filter('נותן המשימה','author',hub.rows.map(author)),filter('מבצעים','person',hub.rows.flatMap(performerNames))),
+          filter('נותן המשימה','author',managers),filter('מקבלי המשימה','person',recipients)),
         h('div.ut-hub-bar',h('div.ut-hub-tags',[['','הכול'],['all','כלליות'],['personal','אישיות']].map(([key,label])=>
           h('button.ut-btn'+(key===hub.scope?'.ut-btn-primary':''),{type:'button','aria-pressed':String(key===hub.scope),onclick:()=>{hub.scope=key;render();}},label))),
-          h('button.ut-btn.ut-btn-link',{type:'button',onclick:()=>{hub.author=hub.person=hub.scope=hub.date='';loadHub();render();}},'ניקוי סינון')),
+          h('button.ut-btn.ut-btn-link',{type:'button',onclick:()=>{hub.status=hub.author=hub.person=hub.scope=hub.date='';loadHub();render();}},'ניקוי סינון')),
         hub.error?h('button.ut-btn',{onclick:loadHub},hub.error+' · נסה שוב'):hub.loading?h('p.ut-state','טוען משימות…'):
-        rows.length?[h('small',rows.length+' משימות · לחיצה תפתח את יום המשימה'),rows.map(card)]:h('p.ut-state','אין משימות להצגה בסינון הזה.'));
+        rows.length?[h('small',rows.length+' משימות · לפי מועד היעד'),rows.map(card)]:h('p.ut-state','אין משימות להצגה בסינון הזה.'));
     }
     function pageFromLocation() {
       var h = root.location.hash;
@@ -1553,7 +1608,7 @@ window.UT_WAGON_IMAGE = "";
     }
     function assigneesLine(item) {
       var list = performerNames(item);
-      return list.length ? h('p.ut-assignees', 'מיועד: ' + list.join(', ')) : null;
+      return list.length ? h('p.ut-assignees', 'מקבלי המשימה: ' + list.join(', ')) : null;
     }
     function wagonPicker(d) {
       var tiles = [], max = Math.max(wagonCount, d.wagon || 0);
@@ -1834,7 +1889,7 @@ window.UT_WAGON_IMAGE = "";
     function openNew(scope) {
       const personal = state.page==='hub' ? scope==='personal' : state.view==='personal';
       const key = state.page==='hub' ? hub.date || D.todayKey(tz,nowFn()) : state.dayKey;
-      openDialog({ mode: 'new', personal, assigneeIds:personal?[me.id]:[], weekday:new Date(key).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key, time: '', wagon: null, assignees: personal ? myName() : '', returnFk: 'new' });
+      openDialog({ mode: 'new', personal, assigneeIds:personal && !isAdmin()?[me.id]:[], weekday:new Date(key).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key, time: '', wagon: null, assignees: personal && !isAdmin() ? myName() : '', returnFk: 'new' });
     }
     function openDone(id, editing) {
       var item = findItem(id);
@@ -1991,32 +2046,29 @@ window.UT_WAGON_IMAGE = "";
     /* שיוך משימה לאנשים: מנהל בוחר מתוך רשימת המשתמשים, משתמש רגיל רואה בלבד */
     function assigneePicker(d, textInput) {
       const personal = d.mode === 'new' ? d.personal : !!d.base.personalFor;
-      if (!personal) return h('div.ut-field',h('label.ut-label',{for:textInput.id},'שמות המבצעים (אופציונלי)'),textInput);
+      if (!personal) return h('div.ut-field',h('label.ut-label',{for:textInput.id},'מקבלי המשימה (שמות בלבד)'),textInput);
       var current = userNamesOf(d.assignees);
       if (!isAdmin() || (d.base && (d.base.repeat || d.base.creatorId!==me.id))) {
         var personalNew = d.mode === 'new' && current.length === 1 && current[0] === myName();
-        return h('div.ut-field', h('span.ut-label', 'מיועד למשימה'),
+        return h('div.ut-field', h('span.ut-label', 'מקבלי המשימה'),
           h('p.ut-sub', personalNew ? 'משימה אישית שלך.'
             : current.length ? current.join(', ') : 'לא שויך לאף אחד. רק מנהל יכול לשייך משימות.'));
       }
-      const people=options.users();
+      const people=options.users().filter(u=>!u.is_admin);
       if(!d.assigneeIds){
         d.assigneeIds=people.filter(u=>current.includes(u.display_name) && people.filter(p=>p.display_name===u.display_name).length===1).map(u=>u.id);
       }
       function toggle(id) {
         d.idsChanged=true;
+        d.assigneeIds=d.assigneeIds.filter(value=>people.some(u=>u.id===value));
         if (d.assigneeIds.includes(id)) {
-          if(d.assigneeIds.length===1)return;
           d.assigneeIds=d.assigneeIds.filter(x=>x!==id);
-        } else if (!d.selectionStarted && d.mode==='new' && d.assigneeIds[0]===me.id) {
-          d.assigneeIds=[id];
         } else d.assigneeIds.push(id);
-        d.selectionStarted=true;
         d.assignees=people.filter(u=>d.assigneeIds.includes(u.id)).map(u=>u.display_name).join(', ');
         renderDialog();
       }
       return h('div.ut-field',
-        h('span.ut-label', { id: uid + '-assign-label' }, 'שיוך למשתמשים (אופציונלי)'),
+        h('span.ut-label', { id: uid + '-assign-label' }, 'מקבלי המשימה (חובה)'),
         h('div.ut-people', { role: 'group', 'aria-labelledby': uid + '-assign-label' },
           people.map(function (u) {
             const n=u.display_name+(people.some(p=>p.id!==u.id&&p.display_name===u.display_name)?' ('+u.username+')':'');
@@ -2126,6 +2178,12 @@ window.UT_WAGON_IMAGE = "";
       var d = state.dialog;
       if (!d || d.saving) return;
       d.errs = validateDialog(d); d.error = null;
+      if(isAdmin() && (d.personal || d.idsChanged) && (!d.assigneeIds?.length ||
+          d.assigneeIds.some(id=>!options.users().some(u=>u.id===id && !u.is_admin)))){
+        d.error='יש לבחור לפחות משתמש רגיל אחד כמקבל המשימה.';
+        renderDialog();
+        return;
+      }
       if (d.errs.title || d.errs.key || d.errs.time) {
         renderDialog();
         focusIn(dialogHost, d.errs.title ? 'f-title' : d.errs.key ? 'f-date' : 'f-time');
@@ -2138,7 +2196,7 @@ window.UT_WAGON_IMAGE = "";
         api.createItem({ creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:d.personal?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
           closeDialog();
           if(state.page==='hub'){
-            hub.date='';hub.author='';hub.person='';hub.scope='';
+            hub.status='';hub.date='';hub.author='';hub.person='';hub.scope='';
             afterSave();
             showToast('המשימה נוספה ללוח.', 'ok', {label:'פתח את היום',fn:()=>openHubItem(created)});
             return;
