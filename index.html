@@ -1,4 +1,24 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ut-approval.ut-overlay{position:fixed;inset:0;display:grid;place-items:center;background:var(--ut-bg,#101114);z-index:10000;overflow:auto}.ut-approval .ut-dialog{width:min(94vw,38rem);max-height:95dvh;overflow:auto;border-top:5px solid #cd1821}</style><style>.ut-report {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;border-inline-start:3px solid #cb2029;padding-inline-start:1rem;}</style><style>.ut-shift-clock{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;border-inline-start:4px solid #cb2029;font-variant-numeric:tabular-nums}</style><style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ut-approval.ut-overlay{position:fixed;inset:0;display:grid;place-items:center;background:var(--ut-bg,#101114);z-index:10000;overflow:auto}.ut-approval .ut-dialog{width:min(94vw,38rem);max-height:95dvh;overflow:auto;border-top:5px solid #cd1821}.ut-hub{display:grid;gap:16px;margin-block:20px}
+.ut-hub-head,.ut-hub-row,.ut-hub-filters{border:1px solid #383d45;border-radius:17px;padding:18px;background:#191c21;color:#fff}
+.ut-hub-head{background:linear-gradient(115deg,#40191e,#191b20 60%);border-inline-start:4px solid #e73838}
+.ut-hub h2,.ut-hub h3,.ut-hub p{margin:0}
+.ut-hub-bar,.ut-hub-tags{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ut-hub-tags{justify-content:flex-start}
+.ut-hub-metrics,.ut-hub-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ut-hub-metrics{margin-top:18px;border-top:1px solid #ffffff26;padding-top:14px}
+.ut-hub-metrics strong{display:block;font-size:26px;line-height:1.3;font-variant-numeric:tabular-nums}
+.ut-hub small,.ut-hub label{color:#bfc5ce;font-size:14px}
+.ut-hub label{min-width:0;display:grid;gap:6px}
+.ut-hub .ut-input{min-width:0;width:100%;box-sizing:border-box}
+.ut-hub-row{display:grid;grid-template-columns:74px 1fr auto;align-items:center;gap:16px;width:100%;text-align:right;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.ut-hub-row:hover,.ut-hub-row:focus-visible{border-color:#ec5656;background:#22252a}
+.ut-hub-row time{display:grid;text-align:center;border-inline-end:1px solid #494c52;padding-inline-end:12px;font-weight:bold}
+.ut-hub-row time b{font-size:21px}
+.ut-hub-row .ut-hub-info{display:grid;gap:6px;min-width:0}
+.ut-hub-row.late time,.ut-hub .late{color:#ff9393}
+.ut-hub .done{color:#78e0ab}
+@media(max-width:600px){.ut-hub-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ut-hub-filters label:first-child{grid-column:1/-1}.ut-hub-row{padding:14px 10px;grid-template-columns:60px 1fr;gap:11px}.ut-hub-row>span:last-child{display:none}.ut-hub-head{padding:14px}.ut-hub-metrics{gap:5px}}
+</style><style>.ut-report {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;border-inline-start:3px solid #cb2029;padding-inline-start:1rem;}</style><style>.ut-shift-clock{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;border-inline-start:4px solid #cb2029;font-variant-numeric:tabular-nums}</style><style>
 .ut-roster { display:grid; gap:1.5rem; padding-block:1.25rem; }
 .ut-roster .ut-section { margin:0; padding:clamp(.875rem,3vw,1.75rem); background:#141619; border:1px solid var(--ut-line); border-radius:16px; min-width:0; }
 .ut-roster-heading,.ut-roster-tools,.ut-roster-tools label { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
@@ -750,7 +770,7 @@ window.UT_WAGON_IMAGE = "";
     function myName() { return (options.me && options.me.display_name) || ''; }
     function isMine(item) {
       var mine = myName();
-      return !!(item.personalFor === me.id && mine && item.assignees && item.assignees.split(/\s*,\s*/).indexOf(mine) >= 0);
+      return !!(item.personalFor && (item.personalFor === me.id || item.assigneeIds?.includes(me.id)) && mine && item.assignees && item.assignees.split(/\s*,\s*/).indexOf(mine) >= 0);
     }
     var userMessage = '';
 
@@ -786,9 +806,71 @@ window.UT_WAGON_IMAGE = "";
     host.appendChild(dialogHost);
     host.appendChild(toastHost);
 
+    const hub={date:'',author:'',person:'',scope:'',rows:[],loading:true,error:'',version:0};
+    async function loadHub(){
+      const version=++hub.version;
+      hub.loading=true;
+      try{
+        const rows=await api.getHub(hub.date || D.todayKey(tz,nowFn()),!!hub.date);
+        if(version!==hub.version)return;
+        hub.rows=rows;
+        hub.error='';
+      }catch(e){
+        if(version!==hub.version)return;
+        hub.error='טעינת המשימות נכשלה. '+e.message;
+      }
+      hub.loading=false;
+      if(state.page==='hub')render();
+    }
+    function openHubItem(item){
+      goTo(item.key);
+      root.location.hash=item.personalFor?'personal':'tasks';
+    }
+    function taskHub(){
+      const author=t=>options.users().find(u=>u.id===t.creatorId)?.display_name || t.history?.[0]?.actor || 'לא צוין';
+      const open=t=>t.status!==S.DONE && t.status!==S.REVIEW;
+      const late=t=>open(t) && dueAt(t)<=nowFn();
+      const rows=hub.rows.filter(t=>(!hub.date || t.key===hub.date) &&
+        (!hub.author || author(t)===hub.author) && (!hub.person || performerNames(t).includes(hub.person)) &&
+        (!hub.scope || (t.personalFor?'personal':'all')===hub.scope));
+      rows.sort((a,b)=>Number(a.status===S.DONE)-Number(b.status===S.DONE) || dueAt(a)-dueAt(b));
+      function filter(label,key,values){
+        const input=h('select.ut-input',{onchange:e=>{hub[key]=e.target.value;render();}},
+          h('option',{value:''},'הכול'),[...new Set(values.concat(hub[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he')).map(v=>h('option',{value:v},v)));
+        input.value=hub[key];
+        return h('label',label,input);
+      }
+      function metric(label,count,style){
+        return h('div',h('strong.'+style,String(count)),h('small',label));
+      }
+      function card(t){
+        const time=t.time || (shiftOf(t)==='morning'?'16:00':'23:00');
+        const people=performerNames(t).join(', ');
+        return h('button.ut-hub-row'+(late(t)?'.late':''),{type:'button',onclick:()=>openHubItem(t)},
+          h('time',{datetime:t.key},h('b',t.key.slice(8)+'.'+t.key.slice(5,7)),h('small',t.key.slice(0,4)),time),
+          h('span.ut-hub-info',h('span.ut-hub-tags',h('span.ut-chip',t.personalFor?'אישית':'כללית'),
+            h('small',late(t)?'באיחור':statusLabel(t)),t.repeat && h('small','חוזרת')),
+            h('strong',t.title),h('small','נותן המשימה: '+author(t)),people && h('small','מבצעים: '+people)),
+          h('span',{'aria-hidden':'true'},'←'));
+      }
+      return h('section.ut-hub',
+        h('div.ut-hub-head',h('div.ut-hub-bar',h('h2','מרכז משימות'),
+          h('div.ut-hub-tags',isAdmin() && h('button.ut-btn.ut-btn-primary',{type:'button',onclick:()=>openNew('all')},'+ כללית'),
+          h('button.ut-btn',{type:'button',onclick:()=>openNew('personal')},'+ אישית'))),
+          h('div.ut-hub-metrics',metric('פתוחות',rows.filter(open).length,'open'),metric('מתוכן באיחור',rows.filter(late).length,'late'),metric('ממתינות לאישור',rows.filter(t=>t.status===S.REVIEW).length,'review'))),
+        h('div.ut-hub-filters',
+          h('label','תאריך יעד',h('input.ut-input',{type:'date',value:hub.date,onchange:e=>{hub.date=e.target.value;loadHub();render();}})),
+          filter('נותן המשימה','author',hub.rows.map(author)),filter('מבצעים','person',hub.rows.flatMap(performerNames))),
+        h('div.ut-hub-bar',h('div.ut-hub-tags',[['','הכול'],['all','כלליות'],['personal','אישיות']].map(([key,label])=>
+          h('button.ut-btn'+(key===hub.scope?'.ut-btn-primary':''),{type:'button','aria-pressed':String(key===hub.scope),onclick:()=>{hub.scope=key;render();}},label))),
+          h('button.ut-btn.ut-btn-link',{type:'button',onclick:()=>{hub.author=hub.person=hub.scope=hub.date='';loadHub();render();}},'ניקוי סינון')),
+        hub.error?h('button.ut-btn',{onclick:loadHub},hub.error+' · נסה שוב'):hub.loading?h('p.ut-state','טוען משימות…'):
+        rows.length?[h('small',rows.length+' משימות · לחיצה תפתח את יום המשימה'),rows.map(card)]:h('p.ut-state','אין משימות להצגה בסינון הזה.'));
+    }
     function pageFromLocation() {
       var h = root.location.hash;
       if (h === '#users' && isAdmin()) return 'users';
+      if (h === '#hub') return 'hub';
       if (h === '#roster') return 'roster';
       return h === '#alerts' ? 'alerts' : 'tasks';
     }
@@ -802,6 +884,7 @@ window.UT_WAGON_IMAGE = "";
       state.menuOpen = null;
       state.page = page;
       state.view = view;
+      if(page==='hub') loadHub();
       remHost.hidden = true;
       remAnnouncement.textContent = '';
       render();
@@ -873,7 +956,7 @@ window.UT_WAGON_IMAGE = "";
 
     /* ---------- הודעות ---------- */
     function showToast(msg, kind, action) {
-      if (state.page !== 'tasks') return;
+      if (state.page !== 'tasks' && state.page !== 'hub') return;
       clearTimeout(toastTimer);
       state.toast = { msg: msg, kind: kind || 'ok', action: action || null };
       renderToast();
@@ -1011,7 +1094,7 @@ window.UT_WAGON_IMAGE = "";
       var alertsPage = state.page === 'alerts';
       host.classList.toggle('ut-alerts', alertsPage);
       main.textContent = '';
-      var parts = [header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [shiftClock(), banners(), dayNav(), summary(), body()]);
+      var parts = [header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page === 'hub' ? [taskHub()] : state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [shiftClock(), banners(), dayNav(), summary(), body()]);
       parts.forEach(function (p) { if (p) main.appendChild(p); });
       restoreFocus(main, f);
     }
@@ -1023,7 +1106,7 @@ window.UT_WAGON_IMAGE = "";
           h('img.ut-head-logo', { src: unitLogo, alt: 'סמל היחידה', width: 68, height: 68 }),
           h('div.ut-head-text',
             h('h1.ut-title', 'תחנות 52 - משימות'),
-            h('p.ut-sub', state.page === 'roster' ? 'סידור משמרות שבועי' : state.page === 'users' ? 'ניהול משתמשים' : alertsPage ? 'התראות ותזכורות' : state.view === 'personal' ? 'המשימות האישיות שלי' : 'משימות לפי יום'),
+            h('p.ut-sub', state.page === 'hub' ? 'מרכז משימות' : state.page === 'roster' ? 'סידור משמרות שבועי' : state.page === 'users' ? 'ניהול משתמשים' : alertsPage ? 'התראות ותזכורות' : state.view === 'personal' ? 'המשימות האישיות שלי' : 'משימות לפי יום'),
             h('p.ut-account',
               UT.icon('user'), h('strong', myName()),
               isAdmin() && h('span.ut-admin-badge', 'מנהל'),
@@ -1032,12 +1115,13 @@ window.UT_WAGON_IMAGE = "";
         h('div.ut-head-actions',
           h('nav.ut-pages', { 'aria-label': 'מעבר בין עמודים' },
             pageLink('tasks', 'משימות', 'note'),
+            pageLink('hub','מרכז משימות','calendar'),
             pageLink('personal', 'משימות אישיות', 'check'),
             pageLink('alerts', 'התראות', 'bell'),
             pageLink('roster', 'סידור משמרות', 'calendar'),
             isAdmin() && pageLink('users', 'משתמשים', 'user')),
           /* משימה כללית חדשה - רק מנהל. משתמש רגיל מוסיף משימה אישית מעמוד "משימות אישיות", ותזכורת מעמוד "התראות" */
-          state.page !== 'roster' && state.page !== 'users' && (alertsPage || isAdmin() || state.view === 'personal') && h('button.ut-btn.ut-btn-primary.ut-new',
+          state.page !== 'hub' && state.page !== 'roster' && state.page !== 'users' && (alertsPage || isAdmin() || state.view === 'personal') && h('button.ut-btn.ut-btn-primary.ut-new',
             { type: 'button', 'data-fk': 'new', onclick: alertsPage ? openNewAlert : openNew },
             UT.icon('plus'), alertsPage ? (isAdmin() ? 'התראה חדשה' : 'תזכורת חדשה') : state.view === 'personal' ? 'משימה אישית חדשה' : 'משימה חדשה')));
     }
@@ -1306,7 +1390,7 @@ window.UT_WAGON_IMAGE = "";
     /* משימה אישית = שויכה למשתמש אחד בלבד. היא מופיעה רק בעמוד האישי שלו (והמנהל רואה הכול) */
     function visibleItems() {
       var myId = options.me && options.me.id;
-      if (state.view === 'personal') return state.items.filter(function (i) { return i.personalFor && (i.personalFor === myId || i.creatorId === myId || canReview(i)); });
+      if (state.view === 'personal') return state.items.filter(function (i) { return i.personalFor && (i.personalFor === myId || i.assigneeIds?.includes(myId) || i.creatorId === myId || canReview(i)); });
       return state.items.filter(function (i) { return !i.personalFor; });
     }
     function personalName(item) {
@@ -1458,12 +1542,17 @@ window.UT_WAGON_IMAGE = "";
       return item.wagon ? h('figure.ut-wagon-fig', wagonPic(), h('figcaption.ut-wagon-cap', 'קרון ' + item.wagon)) : null;
     }
     /* שיוך רק למשתמשים רשומים: שמות שאינם משתמשים לא מוצגים */
+    function performerNames(item) {
+      if(!item.personalFor) return (item.assignees||'').split(/[,\n]+/).map(n=>n.trim()).filter(Boolean);
+      const ids=item.assigneeIds?.length ? item.assigneeIds : [item.personalFor];
+      return options.users().filter(u=>ids.includes(u.id)).map(u=>u.display_name);
+    }
     function userNamesOf(text) {
       var names = options.users().map(function (u) { return u.display_name; });
       return (text || '').split(/\s*,\s*/).filter(function (n) { return n && names.indexOf(n) >= 0; });
     }
     function assigneesLine(item) {
-      var list = item.personalFor && item.assigneeIds ? options.users().filter(u=>item.assigneeIds.includes(u.id)).map(u=>u.display_name) : userNamesOf(item.assignees);
+      var list = performerNames(item);
       return list.length ? h('p.ut-assignees', 'מיועד: ' + list.join(', ')) : null;
     }
     function wagonPicker(d) {
@@ -1582,6 +1671,7 @@ window.UT_WAGON_IMAGE = "";
     }
     /* עדכון שהגיע מהשרת (משתמש אחר שינה משהו) */
     function onRemoteChange(kind) {
+      if (state.page==='hub' && ['tasks','users','sync'].includes(kind)) loadHub();
       if (kind === 'tasks' || kind === 'sync') refreshApprovals();
       if (kind === 'sync' || (kind === 'roster' && (state.page === 'roster'||state.page==='tasks'))) render();
       if (kind === 'users' && state.page === 'users') render();
@@ -1741,8 +1831,10 @@ window.UT_WAGON_IMAGE = "";
           days.map((name,i) => h('option',{value:i,selected:i===d.weekday},'יום ' + name)))),
         d.repeat && h('p.ut-sub','החזרה תתחיל ביום שנבחר, החל מהתאריך שהזנת. התזכורות יופיעו 30 ו־10 דקות לפני השעה שנקבעה.'));
     }
-    function openNew() {
-      openDialog({ mode: 'new', assigneeIds:state.view==='personal'?[me.id]:[], weekday:new Date(state.dayKey).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key: state.dayKey, time: '', wagon: null, assignees: state.view === 'personal' ? myName() : '', returnFk: 'new' });
+    function openNew(scope) {
+      const personal = state.page==='hub' ? scope==='personal' : state.view==='personal';
+      const key = state.page==='hub' ? hub.date || D.todayKey(tz,nowFn()) : state.dayKey;
+      openDialog({ mode: 'new', personal, assigneeIds:personal?[me.id]:[], weekday:new Date(key).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key, time: '', wagon: null, assignees: personal ? myName() : '', returnFk: 'new' });
     }
     function openDone(id, editing) {
       var item = findItem(id);
@@ -1861,7 +1953,7 @@ window.UT_WAGON_IMAGE = "";
       });
       assignees.value = d.assignees || '';
       var dialog = h('div.ut-dialog.ut-dialog-wide', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, onkeydown: onDialogKey },
-        h('h2.ut-dialog-title', { id: tid }, d.mode === 'new' ? 'משימה חדשה' : 'עריכת משימה'),
+        h('h2.ut-dialog-title', { id: tid }, d.mode === 'new' ? (d.personal?'משימה אישית חדשה':'משימה כללית חדשה') : 'עריכת משימה'),
         d.notice ? h('div.ut-notice.ut-notice-warn', { role: 'alert' }, d.notice) : null,
         d.error ? h('p.ut-error', { role: 'alert' }, d.error) : null,
         h('form.ut-form', { novalidate: true, onsubmit: function (e) { e.preventDefault(); saveDialog(); } },
@@ -1898,10 +1990,10 @@ window.UT_WAGON_IMAGE = "";
 
     /* שיוך משימה לאנשים: מנהל בוחר מתוך רשימת המשתמשים, משתמש רגיל רואה בלבד */
     function assigneePicker(d, textInput) {
-      const personal = d.mode === 'new' ? state.view === 'personal' : !!d.base.personalFor;
+      const personal = d.mode === 'new' ? d.personal : !!d.base.personalFor;
       if (!personal) return h('div.ut-field',h('label.ut-label',{for:textInput.id},'שמות המבצעים (אופציונלי)'),textInput);
       var current = userNamesOf(d.assignees);
-      if (!isAdmin()) {
+      if (!isAdmin() || (d.base && (d.base.repeat || d.base.creatorId!==me.id))) {
         var personalNew = d.mode === 'new' && current.length === 1 && current[0] === myName();
         return h('div.ut-field', h('span.ut-label', 'מיועד למשימה'),
           h('p.ut-sub', personalNew ? 'משימה אישית שלך.'
@@ -1913,7 +2005,13 @@ window.UT_WAGON_IMAGE = "";
       }
       function toggle(id) {
         d.idsChanged=true;
-        d.assigneeIds=[id];
+        if (d.assigneeIds.includes(id)) {
+          if(d.assigneeIds.length===1)return;
+          d.assigneeIds=d.assigneeIds.filter(x=>x!==id);
+        } else if (!d.selectionStarted && d.mode==='new' && d.assigneeIds[0]===me.id) {
+          d.assigneeIds=[id];
+        } else d.assigneeIds.push(id);
+        d.selectionStarted=true;
         d.assignees=people.filter(u=>d.assigneeIds.includes(u.id)).map(u=>u.display_name).join(', ');
         renderDialog();
       }
@@ -1926,7 +2024,7 @@ window.UT_WAGON_IMAGE = "";
             return h('button.ut-person', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: d.saving, 'data-fk': 'person-' + n,
               onclick: function () { toggle(u.id); } }, on ? '✓ ' + n : n);
           })),
-        h('p.ut-sub', 'המשימה תופיע במשימות האישיות שלך ושל המשתמש שנבחר.'));
+        h('p.ut-sub', 'המשימה תופיע אצלך ואצל המשתמשים שנבחרו. דיווח ביצוע אחד משותף לכולם.'));
     }
 
     function renderDoneDialog(d, f) {
@@ -2037,8 +2135,14 @@ window.UT_WAGON_IMAGE = "";
       var title = d.title.trim(), desc = d.description.replace(/\s+$/, ''), key = d.key;
       if (d.mode === 'new') {
         d.saving = true; renderDialog();
-        api.createItem({ creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:state.view==='personal'?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
+        api.createItem({ creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:d.personal?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
           closeDialog();
+          if(state.page==='hub'){
+            hub.date='';hub.author='';hub.person='';hub.scope='';
+            afterSave();
+            showToast('המשימה נוספה ללוח.', 'ok', {label:'פתח את היום',fn:()=>openHubItem(created)});
+            return;
+          }
           afterSave();
           if (created.key === state.dayKey) {
             if (!findItem(created.id)) state.items.push(created);
@@ -2133,7 +2237,7 @@ window.UT_WAGON_IMAGE = "";
     }
 
     function checkReminders(forceRender) {
-      if (state.page === 'roster' || state.page === 'users') return;
+      if (state.page === 'hub' || state.page === 'roster' || state.page === 'users') return;
       if (document.hidden) return;
       var now = nowFn(), fresh = [];
       var page = state.page, alertsPage = page === 'alerts';
@@ -2170,7 +2274,7 @@ window.UT_WAGON_IMAGE = "";
         }).join('. ');
       }
     }
-    function afterSave() { return refreshWatch().then(function () { checkReminders(); }); }
+    function afterSave() { if(state.page==='hub')loadHub(); return refreshWatch().then(function () { checkReminders(); }); }
 
     function dismissReminder(id) {
       var page = state.page;
@@ -2224,6 +2328,7 @@ window.UT_WAGON_IMAGE = "";
     }
     function onVisible() {
       if (document.hidden) return;
+      if(state.page==='hub')loadHub();
       refreshApprovals();
       checkReminders(true);
       if (state.page === 'tasks') { autoRefreshDay(); afterSave(); }
@@ -2316,6 +2421,7 @@ window.UT_WAGON_IMAGE = "";
     }
     const approvalTimer=isAdmin()?setInterval(refreshApprovals,15000):null;
     refreshApprovals();
+    if(state.page==='hub')loadHub();
     /* ---------- התחלה ---------- */
     syncAlerts();
     render();
@@ -2563,6 +2669,7 @@ window.UT_WAGON_IMAGE = "";
           var before = item[field], after = fields[field];
           if (field === 'doneAt' && after) after = new Date(after).getTime();
           if (before !== after && !(before == null && (after == null || after === ''))) {
+            if(field==='creatorId'||field==='commanderOwned'){item[field]=after;return;}
             if(field!=='assigneeIds')changes.push({ field: field, before: before, after: after });
             else if(!('assignees' in fields))changes.push({field:'assignees',before:item.assignees,after:item.assignees});
             item[field] = after;
@@ -2573,7 +2680,7 @@ window.UT_WAGON_IMAGE = "";
         if (editor) entry.personalNumber = editor.number;
         item.history = (item.history || []).concat([entry]);
         item.etag = version + 1;
-        item.personalFor = item.assigneeIds ? (item.assigneeIds.length===1?item.assigneeIds[0]:null) : (item.personalFor ?? null);
+        item.personalFor = item.assigneeIds ? (item.assigneeIds[0] || null) : (item.personalFor ?? null);
         var row = { id: String(item.id), key: item.key, status: item.status, data: item, etag: item.etag,
           personal_for: item.personalFor, updated_at: new Date().toISOString() };
         var q = got.stored
@@ -2592,14 +2699,40 @@ window.UT_WAGON_IMAGE = "";
         const res=await sb.from('tasks').select('data').eq('status',S.REVIEW).eq('data->>commanderId',id).order('updated_at').order('id');
         return check(res).map(r=>r.data);
       },
+      getHub: async function(day,exact){
+        if(exact)return tasksForDate(day,false);
+        const rows=[];
+        for(let start=0;;start+=500){
+          const batch=check(await sb.from('tasks').select('id,data,status,personal_for').order('id').range(start,start+499));
+          rows.push(...batch);
+          if(batch.length<500)break;
+        }
+        const stored=new Set(rows.map(r=>r.id));
+        const result=rows.filter(r=>r.status!==DELETED).map(r=>({...r.data,personalFor:r.personal_for}));
+        for(const series of await seriesList()){
+          // Include outstanding occurrences and the next unsaved one. Exact dates resolve any future occurrence.
+          let date=series.fields.key;
+          while(!series.until || date<=series.until){
+            if(matches(series,date)){
+              const item=occurrence(series,date);
+              if(!stored.has(item.id)){
+                result.push(item);
+                if(date>=day)break;
+              }
+            }
+            date=D.addDays(date,1);
+          }
+        }
+        return result;
+      },
       getDay: function (key) { return tasksForDate(key, false); },
       getOlderOpen: function (key) { return tasksForDate(key, true); },
       getItem: function (id) { return read(id).then(function (g) { return g.item; }); },
       createItem: function (fields, repeat, until) {
         if (repeat) {
           var series = { id: crypto.randomUUID(), fields: fields, repeat: repeat, until: until || '', actor: actorName || 'ללא שם', at: Date.now() };
-          return sb.from('series').insert({ id: series.id, data: series, personal_for: fields.assigneeIds?.length===1?fields.assigneeIds[0]:null })
-            .then(function (res) { check(res); return occurrence({...series,personalFor:fields.assigneeIds?.length===1?fields.assigneeIds[0]:null}, fields.key); });
+          return sb.from('series').insert({ id: series.id, data: series, personal_for: fields.assigneeIds?.[0] || null })
+            .then(function (res) { check(res); return occurrence({...series,personalFor:fields.assigneeIds?.[0] || null}, fields.key); });
         }
         var id = Date.now() * 1024 + crypto.getRandomValues(new Uint32Array(1))[0] % 1024;
         return commit(id, fields, 0, true);
