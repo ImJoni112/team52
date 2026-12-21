@@ -770,7 +770,9 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);ba
 .task-sheet thead span{color:#a8afba}
 .task-sheet thead th[aria-sort]{background:#4c2029;box-shadow:inset 0 -2px #f14654}
 .task-sheet th[aria-sort] span,.task-sheet button:hover{color:#ff929b}
-.task-sheet tbody button{display:block;color:#fff;width:clamp(132px,37vw,240px);white-space:normal;overflow-wrap:anywhere}
+.preview-switch{background:#211a20;border:1px solid #69303b;border-radius:16px;padding:10px 14px;gap:8px;flex-wrap:wrap}
+.preview-title{padding:10px 14px}
+.task-sheet tbody button,.task-sheet .preview-title{display:block;color:#fff;width:clamp(132px,37vw,240px);white-space:normal;overflow-wrap:anywhere}
 .task-sheet tbody button:hover{text-decoration:underline;text-underline-offset:4px}
 .task-sheet .hub-state{font-size:14px}
 .task-sheet :is(.col-description,.col-highlights,.col-notes,.col-people){max-width:clamp(165px,45vw,340px);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1160,14 +1162,19 @@ window.UT_WAGON_IMAGE = "";
     host.appendChild(dialogHost);
     host.appendChild(toastHost);
 
-    const hub={topic:'',sort:'',direction:1,status:'',date:'',author:'',person:'',scope:'',rows:[],loading:true,error:'',version:0};
+    const hub={preview:null,examples:[],topic:'',sort:'',direction:1,status:'',date:'',author:'',person:'',scope:'',rows:[],loading:true,error:'',version:0};
     async function loadHub(){
       const version=++hub.version;
       hub.loading=true;
       try{
-        const rows=await api.getHub(hub.date || D.todayKey(tz,nowFn()),!!hub.date);
+        const [rows,examples]=await Promise.all([
+          api.getHub(hub.date || D.todayKey(tz,nowFn()),!!hub.date),
+          isAdmin()?api.getPreview().catch(()=>[]):[]
+        ]);
         if(version!==hub.version)return;
         hub.rows=rows;
+        hub.examples=examples;
+        if(hub.preview===null)hub.preview=examples.length>0 && !rows.length && !hub.date;
         hub.error='';
       }catch(e){
         if(version!==hub.version)return;
@@ -1266,7 +1273,8 @@ window.UT_WAGON_IMAGE = "";
         if(t.personalFor)return t.personalFor===recipient.id || t.assigneeIds?.includes(recipient.id);
         return performerNames(t).includes(recipient.display_name);
       }
-      const matching=hub.rows.filter(t=>(!hub.date || t.key===hub.date) &&
+      const preview=hub.preview && hub.examples.length>0;
+      const matching=(preview?hub.examples:hub.rows).filter(t=>(!hub.date || t.key===hub.date) &&
         (!giver || (t.creatorId ? t.creatorId===giver.id : author(t)===giver.display_name)) &&
         (!hub.topic || (t.topic || 'none')===hub.topic) &&
         matchesRecipient(t) && (!hub.scope || (t.personalFor?'personal':'all')===hub.scope));
@@ -1349,6 +1357,7 @@ window.UT_WAGON_IMAGE = "";
         function row({task,cells}){
           return h('tr.'+category(task),cells.map((value,index)=>{
             const id=columns[index][0];
+            if(id==='title' && preview)return h('th',{scope:'row'},h('span.preview-title',value));
             if(id==='title')return h('th',{scope:'row'},h('button',{type:'button',onclick:()=>openHubItem(task)},value));
             if(id==='status')return h('td',h('span.hub-state',value));
             return h('td.col-'+id,value==null || value===''?'—':value);
@@ -1360,8 +1369,16 @@ window.UT_WAGON_IMAGE = "";
             h('table',{'aria-label':'מרכז המשימות'},h('thead',h('tr',columns.map(heading))),h('tbody',records.map(row))))];
       }
       return h('section.ut-hub',
-        h('div.ut-hub-head',h('div.ut-hub-bar',h('h2','מרכז משימות'),
-          h('div.ut-hub-tags',isAdmin() && h('button.ut-btn.ut-btn-primary',{type:'button',onclick:()=>openNew('all')},'+ כללית'),
+        hub.examples.length>0 && h('div.ut-hub-bar.preview-switch',
+          h('strong',preview?'הדגמה פרטית · ללא התראות':'משימות פעילות'),
+          h('button.ut-btn',{type:'button',onclick:()=>{
+            hub.preview=!preview;
+            hub.sort=hub.status=hub.date=hub.person=hub.author=hub.scope=hub.topic='';
+            loadHub();
+            render();
+          }},preview?'חזרה למשימות':'הצגת הדגמה')),
+        h('div.ut-hub-head',h('div.ut-hub-bar',h('h2',preview?'משימות לדוגמה':'מרכז משימות'),
+          !preview && h('div.ut-hub-tags',isAdmin() && h('button.ut-btn.ut-btn-primary',{type:'button',onclick:()=>openNew('all')},'+ כללית'),
           h('button.ut-btn',{type:'button',onclick:()=>openNew('personal')},'+ אישית'))),
           h('div.hub-overview',
             h('div.hub-ring',{style:'--pct:'+percent+'%', 'aria-label':totals.done+' מתוך '+matching.length+' הושלמו'},
@@ -3414,6 +3431,10 @@ window.UT_WAGON_IMAGE = "";
           }
         }
         return rows;
+      },
+      getPreview: async function(){
+        const result=await sb.from('team52_hub_preview').select('item');
+        return check(result).map(row=>row.item);
       },
       getHub: async function(day,exact){
         if(exact)return tasksForDate(day,false);
