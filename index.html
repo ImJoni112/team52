@@ -1168,15 +1168,26 @@ window.UT_WAGON_IMAGE = "";
     host.appendChild(toastHost);
 
     const hub={preview:null,examples:[],topic:'',sort:'',direction:1,status:'',date:'',author:'',person:'',scope:'',rows:[],loading:true,error:'',version:0};
-    const localTopicsKey='team52-topics:'+me.id;
-    const ownTopics=new Set();
-    try{
-      const saved=JSON.parse(root.localStorage.getItem(localTopicsKey)||'[]');
-      if(Array.isArray(saved))saved.filter(id=>typeof id==='string' && id.startsWith('custom:')).forEach(id=>ownTopics.add(id));
-    }catch(e){ /* The task still carries the topic if storage is unavailable. */ }
+    const sharedTopics=new Set();
+    async function refreshTopics(){
+      try{
+        const codes=await api.getTopics();
+        let changed=false;
+        for(const code of codes){
+          if(code.startsWith('custom:') && !sharedTopics.has(code)){
+            sharedTopics.add(code);
+            changed=true;
+          }
+        }
+        if(changed){
+          if(state.page==='hub')render();
+          if(['new','edit'].includes(state.dialog?.mode))renderDialog();
+        }
+      }catch(e){console.warn('טעינת נושאים נכשלה',e.message);}
+    }
     function availableTopics(value){
       const ids=new Set(defaultTopics.map((_,index)=>String(index+1)));
-      ownTopics.forEach(id=>ids.add(id));
+      sharedTopics.forEach(id=>ids.add(id));
       for(const list of [state.items,hub.rows,hub.examples]){
         for(const item of list){
           if(typeof item.topic==='string' && item.topic.startsWith('custom:'))ids.add(item.topic);
@@ -1194,44 +1205,60 @@ window.UT_WAGON_IMAGE = "";
         model.topicDraft=null;
         if(filter)refresh();
       }
-      const input=h('select.ut-input',{'aria-label':'נושא','data-fk':fk,disabled:model.saving,
+      const input=h('select.ut-input',{'aria-label':'נושא','data-fk':fk,disabled:model.saving || model.topicSaving,
         onchange:e=>select(e.target.value)},
         filter && h('option',{value:''},'כל הנושאים'),
         h('option',{value:filter?'none':''},'ללא נושא'),
         ids.map(id=>h('option',{value:id},topicLabel(id))));
       input.value=model.topic || '';
       function edit(value){
+        model.topicError='';
         model.topicDraft=value;
         refresh();
         focusIn(filter?main:dialogHost,value===null?fk:fk+'-draft');
       }
-      function add(){
+      async function add(){
+        if(model.topicSaving || !isAdmin())return;
         const label=model.topicDraft.trim().replace(/\s+/g,' ');
         if(!label){focusIn(filter?main:dialogHost,fk+'-draft');return;}
         const existing=ids.find(id=>topicLabel(id).toLowerCase()===label.toLowerCase());
         const id=existing || 'custom:'+label;
-        if(!existing){
-          ownTopics.add(id);
-          try{root.localStorage.setItem(localTopicsKey,JSON.stringify([...ownTopics]));}catch(e){}
+        let saved=id;
+        if(!existing || (id.startsWith('custom:') && !sharedTopics.has(id))){
+          model.topicSaving=true;
+          model.topicError='';
+          refresh();
+          try{
+            saved=await api.addTopic(label);
+            sharedTopics.add(saved);
+          }catch(e){
+            model.topicError='שמירת הנושא נכשלה. נסו שוב.';
+          }finally{
+            model.topicSaving=false;
+          }
+          if(!filter && state.dialog!==model)return;
+          if(model.topicError){refresh();return;}
+          if(model.topicDraft==null){refresh();return;}
         }
-        if(filter && hub.preview && !hub.examples.some(item=>item.topic===id)){
+        if(filter && hub.preview && !hub.examples.some(item=>item.topic===saved)){
           edit(null);
           showToast('הנושא זמין בבחירת נושא למשימה.');
           return;
         }
-        model.topic=id;
+        model.topic=saved;
         edit(null);
       }
       const editing=model.topicDraft!=null;
       return h('div.topic-field'+(filter?'':'.ut-field'),
         h('div.topic-caption',h('span.ut-label','נושא'),
-          !editing && h('button.ut-btn.ut-btn-link',{type:'button',disabled:model.saving,onclick:()=>edit('')},'+ הוספת נושא')),
+          isAdmin() && !editing && h('button.ut-btn.ut-btn-link',{type:'button',disabled:model.saving || model.topicSaving,onclick:()=>edit('')},'+ הוספת נושא')),
         editing?h('div.topic-editor',
           h('input.ut-input',{'aria-label':'שם הנושא החדש',placeholder:'שם הנושא החדש','data-fk':fk+'-draft',
-            value:model.topicDraft,disabled:model.saving,oninput:e=>{model.topicDraft=e.target.value;},
+            value:model.topicDraft,disabled:model.saving || model.topicSaving,oninput:e=>{model.topicDraft=e.target.value;},
             onkeydown:e=>{if(e.key==='Enter' && !e.isComposing){e.preventDefault();add();}}}),
-          h('button.ut-btn',{type:'button',disabled:model.saving,onclick:add},'הוספה'),
-          h('button.ut-btn.ut-btn-link',{type:'button',disabled:model.saving,onclick:()=>edit(null)},'ביטול')):input);
+          h('button.ut-btn',{type:'button',disabled:model.saving || model.topicSaving,onclick:add},model.topicSaving?'שומר…':'הוספה'),
+          h('button.ut-btn.ut-btn-link',{type:'button',disabled:model.saving || model.topicSaving,onclick:()=>edit(null)},'ביטול')):input,
+        model.topicError && h('p.ut-error',{role:'alert'},model.topicError));
     }
     async function loadHub(){
       const version=++hub.version;
@@ -2434,6 +2461,7 @@ window.UT_WAGON_IMAGE = "";
     }
     /* עדכון שהגיע מהשרת (משתמש אחר שינה משהו) */
     function onRemoteChange(kind) {
+      if(kind==='topics' || kind==='sync')refreshTopics();
       if (['tasks','users','sync'].includes(kind))loadCommand();
       if (state.page==='hub' && ['tasks','users','sync'].includes(kind)) loadHub();
       if (kind === 'tasks' || kind === 'sync') refreshApprovals();
@@ -3115,6 +3143,7 @@ window.UT_WAGON_IMAGE = "";
     }
     function onVisible() {
       if (document.hidden) return;
+      refreshTopics();
       if(state.page==='hub')loadHub();
       if(state.page==='command')loadCommand();
       refreshApprovals();
@@ -3219,6 +3248,7 @@ window.UT_WAGON_IMAGE = "";
     syncAlerts();
     render();
     loadDay(state.dayKey);
+    refreshTopics();
     checkReminders();
     afterSave();
     if (api.checkTimeZone) {
@@ -3507,6 +3537,19 @@ window.UT_WAGON_IMAGE = "";
         }
         return rows;
       },
+      getTopics: async function(){
+        return check(await sb.from('task_topics').select('code').order('created_at')).map(row=>row.code);
+      },
+      addTopic: async function(label){
+        const code='custom:'+label;
+        const result=await sb.from('task_topics').insert({code,label}).select('code').single();
+        if(result.error?.code==='23505'){
+          const rows=check(await sb.from('task_topics').select('code,label'));
+          const existing=rows.find(row=>row.label.toLowerCase()===label.toLowerCase());
+          if(existing)return existing.code;
+        }
+        return check(result).code;
+      },
       getPreview: async function(){
         const result=await sb.from('team52_hub_preview').select('item');
         return check(result).map(row=>row.item);
@@ -3701,7 +3744,8 @@ window.UT_WAGON_IMAGE = "";
       }
       channel = sb.channel('team52-changes')
         .on('postgres_changes', { event: '*', schema: 'public' }, function (p) {
-          if (p.table === 'roster') later('roster', store.loadRoster);
+          if (p.table === 'task_topics') later('topics',()=>Promise.resolve());
+          else if (p.table === 'roster') later('roster', store.loadRoster);
           else if (p.table === 'alerts') later('alerts', store.loadAlerts);
           else if (p.table === 'profiles') later('users', store.loadUsers);
           else later('tasks', function () { return Promise.resolve(); });
