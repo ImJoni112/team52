@@ -435,6 +435,8 @@ body {
 .ut-wagon-pic { display: block; aspect-ratio: 3 / 2; border: 1px solid var(--ut-line-strong); border-radius: 8px; overflow: hidden; background: #2a2f37; }
 .ut-wagon-pic img, .ut-wagon-pic svg { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ut-wagons { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.ut-wagons.number-only { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+.ut-wagons.number-only .ut-wagon { min-height: 44px; justify-content: center; }
 .ut-wagon {
   display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; cursor: pointer;
   background: var(--ut-surface-2); border: 2px solid var(--ut-line); border-radius: 10px; min-width: 0;
@@ -2385,12 +2387,12 @@ window.UT_WAGON_IMAGE = "";
         return h('button.ut-wagon' + (on ? '.is-on' : ''), {
           type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': 'קרון ' + n, 'data-fk': 'wagon-' + n, disabled: d.saving,
           onclick: function () { d.wagon = on ? null : n; renderDialog(); }
-        }, wagonPic(), h('span.ut-wagon-num', String(n)));
+        }, d.mode === 'new' ? null : wagonPic(), h('span.ut-wagon-num', String(n)));
       }
       for (var n = 1; n <= max; n++) tiles.push(tile(n));
       return h('div.ut-field',
         h('span.ut-label', { id: uid + '-wagon-label' }, 'קרון (אופציונלי, לחיצה נוספת מבטלת)'),
-        h('div.ut-wagons', { role: 'group', 'aria-labelledby': uid + '-wagon-label' }, tiles));
+        h(d.mode === 'new' ? 'div.ut-wagons.number-only' : 'div.ut-wagons', { role: 'group', 'aria-labelledby': uid + '-wagon-label' }, tiles));
     }
 
     function whenLine(item) {
