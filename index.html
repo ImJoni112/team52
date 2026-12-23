@@ -882,6 +882,11 @@ label.ut-field{display:block}
  .sheet-page .ut-hub-tags,.sheet-tools{gap:5px}
  .sheet-page .sheet-meta small{font-size:12px}
 }
+.publish-choice{display:flex;align-items:flex-start;gap:12px;padding:14px;margin:6px 0 18px;border:1px solid #444952;background:#16191e;border-radius:14px;cursor:pointer}
+.publish-choice:has(:checked){border-color:#e94753;background:#381b22}
+.publish-choice input{flex:none;margin:2px 0;width:21px;height:21px;accent-color:#cc1728}
+.publish-choice small{display:block;font-size:14px;color:#c5ccd6;line-height:1.5;margin-top:3px}
+.ut-chip.share-tag{background:#36232b;border-color:#77303d;color:#ffb7bd}
 </style>
 <div id="app"></div>
 <script src="supabase.js"></script>
@@ -1176,9 +1181,10 @@ window.UT_WAGON_IMAGE = "";
     return [...plan.minutes.map(n=>labels[n]),...plan.custom.map(c=>
       (c.days===0?'ביום היעד':c.days===1?'יום לפני':c.days+' ימים לפני')+' ב־'+c.time)].join(' · ') || 'ללא תזכורות';
   }
-  var historyLabels = {reminderPlan:'תזכורות',topic:'נושא',highlights:'דגשים',commanderName:'מפקד מאשר',commanderId:'מזהה המפקד',shift:'משמרת',risk:'סיבה לסיכון',title:'כותרת',description:'תיאור',key:'תאריך',time:'שעה',status:'סטטוס',notes:'הערה',doneBy:'בוצע על ידי',doneAt:'מועד הביצוע',wagon:'קרון',assignees:'מיועד'};
+  var historyLabels = {publishGeneral:'פרסום במשימות כלליות',reminderPlan:'תזכורות',topic:'נושא',highlights:'דגשים',commanderName:'מפקד מאשר',commanderId:'מזהה המפקד',shift:'משמרת',risk:'סיבה לסיכון',title:'כותרת',description:'תיאור',key:'תאריך',time:'שעה',status:'סטטוס',notes:'הערה',doneBy:'בוצע על ידי',doneAt:'מועד הביצוע',wagon:'קרון',assignees:'מיועד'};
   function displayValue(field, value) {
     if (value == null || value === '') return 'ללא ערך';
+    if (field === 'publishGeneral') return value?'כן':'לא';
     if (field === 'reminderPlan') return planLabel(value);
     if (field === 'topic') return topicLabel(value);
     if (field === 'shift') return value === 'morning' ? 'בוקר' : 'ערב';
@@ -1663,10 +1669,14 @@ window.UT_WAGON_IMAGE = "";
     }
     const week={first:'',items:[],version:0};
     const command={rows:[],loading:true,error:'',version:0,selection:'late',person:''};
+    function mergeShared(items,cards){
+      const originals=new Set(items.map(item=>String(item.id)));
+      return items.concat(cards.filter(card=>!originals.has(String(card.id))));
+    }
     function inView(item){
       return state.view==='personal'
         ? item.personalFor && (item.creatorId===me.id || item.personalFor===me.id || item.assigneeIds?.includes(me.id) || canReview(item))
-        : !item.personalFor;
+        : !item.personalFor || item.publishGeneral===true;
     }
     function weekStart(key){return D.addDays(key,-new Date(key).getUTCDay());}
     async function loadWeek(){
@@ -1674,7 +1684,10 @@ window.UT_WAGON_IMAGE = "";
       const first=weekStart(state.dayKey);
       const version=++week.version;
       try{
-        const items=await api.getWeek(first);
+        const [originals,cards]=await Promise.all([
+          api.getWeek(first),api.sharedForRange(first,D.addDays(first,6),false)
+        ]);
+        const items=mergeShared(originals,cards);
         if(version!==week.version)return;
         week.first=first;
         week.items=items;
@@ -1853,11 +1866,15 @@ window.UT_WAGON_IMAGE = "";
       if (!opts.silent) { state.loading = true; state.error = null; state.items = []; }
       render();
       var isToday = key === D.todayKey(tz, nowFn());
-      Promise.all([api.getDay(key), isToday ? api.getOlderOpen(key) : Promise.resolve([])]).then(function (groups) {
-        var items = groups[0].concat(groups[1]);
+      Promise.all([
+        api.getDay(key),isToday?api.getOlderOpen(key):Promise.resolve([]),
+        api.sharedForRange(key,key,isToday).catch(()=>null)
+      ]).then(function (groups) {
+        var items=mergeShared(groups[0].concat(groups[1]),groups[2] || []);
         if (token !== loadToken) return;
-        if(state.page==='tasks' && state.items.some(old=>old.status===S.REVIEW && inView(old) &&
+        if(state.page==='tasks' && state.items.some(old=>!old.sharedReadOnly && old.status===S.REVIEW && inView(old) &&
           items.some(t=>t.id===old.id && t.status===S.DONE)))approvedFeedback();
+        state.sharedError=groups[2]===null;
         state.items = items; state.loading = false; state.error = null;
         render();
       }, function (err) {
@@ -2020,7 +2037,7 @@ window.UT_WAGON_IMAGE = "";
       const tablePage=state.page==='hub' && state.view==='table';
       host.classList.toggle('hub-wide',tablePage);
       main.textContent = '';
-      var parts = [!tablePage && header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page==='command' ? [commanderBoard()] : state.page === 'hub' ? [taskHub()] : state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [greeting(),shiftClock(), banners(), dayNav(), calendarStrip(), summary(), body()]);
+      var parts = [!tablePage && header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page==='command' ? [commanderBoard()] : state.page === 'hub' ? [taskHub()] : state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [greeting(),shiftClock(), banners(), dayNav(), calendarStrip(), state.view==='all' && state.sharedError && h('p.ut-notice.ut-notice-warn',{role:'status'},'טעינת המשימות המשותפות נכשלה. ננסה שוב בעדכון הבא.'), summary(), body()]);
       parts.forEach(function (p) { if (p) main.appendChild(p); });
       restoreFocus(main, f);
       const sheet=main.querySelector('.task-sheet');
@@ -2322,16 +2339,7 @@ window.UT_WAGON_IMAGE = "";
           h('button.ut-btn.ut-today', { type: 'button', onclick: goToday }, 'היום')));
     }
     /* משימה אישית = שויכה למשתמש אחד בלבד. היא מופיעה רק בעמוד האישי שלו (והמנהל רואה הכול) */
-    function visibleItems() {
-      var myId = options.me && options.me.id;
-      if (state.view === 'personal') return state.items.filter(function (i) { return i.personalFor && (i.personalFor === myId || i.assigneeIds?.includes(myId) || i.creatorId === myId || canReview(i)); });
-      return state.items.filter(function (i) { return !i.personalFor; });
-    }
-    function personalName(item) {
-      var u = options.users().filter(function (x) { return x.id === item.personalFor; })[0];
-      return u ? u.display_name : '';
-    }
-
+    function visibleItems() { return state.items.filter(inView); }
     function summary() {
       if (state.loading || state.error) return null;
       var daily = visibleItems().filter(function (item) { return item.key === state.dayKey; });
@@ -2460,6 +2468,7 @@ window.UT_WAGON_IMAGE = "";
     }
 
     function taskItem(item) {
+      const readOnly=item.sharedReadOnly===true;
       var cls = statusOf(item), id = item.id, busy = !!state.busy[id];
       var chipText = statusLabel(item);
       var li = h('li.ut-task.ut-task-' + cls + (item.status===S.REVIEW?'.task-review':'') + (busy ? '.is-busy' : ''), { 'data-id': String(id) },
@@ -2469,7 +2478,7 @@ window.UT_WAGON_IMAGE = "";
           h('div.ut-task-head',
             h('h4.ut-task-title', item.title),
             isMine(item) && h('span.ut-chip.ut-mine', 'מיועד אליך'),
-            item.personalFor && isAdmin() && state.view !== 'personal' && h('span.ut-chip.ut-chip-pending', 'אישית: ' + personalName(item)),
+            (readOnly || item.publishGeneral) && h('span.ut-chip.share-tag',readOnly?'אישית · לצפייה בלבד':'אישית · פורסמה לכולם'),
             canReview(item) ? h('button.ut-btn.ut-chip', {type:'button', 'data-fk':'approval-'+id,
               onclick:()=>openApproval(item)}, 'ממתינה לאישור · לבדיקה') :
               h('span.ut-chip.ut-chip-' + cls, cls === 'done' ? [UT.icon('check'), chipText] : chipText)),
@@ -2481,8 +2490,8 @@ window.UT_WAGON_IMAGE = "";
           item.description ? h('p.ut-task-desc', item.description) : null,
           taskDetails(item),
           doneInfo(item),
-          noteBlock(item), historyView(item))),
-        h('div.ut-task-actions', actions(item, busy)));
+          noteBlock(item), !readOnly && historyView(item))),
+        !readOnly && h('div.ut-task-actions', actions(item, busy)));
       return li;
     }
 
@@ -2552,7 +2561,7 @@ window.UT_WAGON_IMAGE = "";
     }
 
     function noteBlock(item) {
-      var id = item.id, ed = state.noteEdit[id];
+      var id = item.id, ed = !item.sharedReadOnly && state.noteEdit[id];
       if (ed) {
         var ta = h('textarea.ut-input.ut-textarea', {
           id: uid + '-note-' + id, rows: 3, 'data-fk': 'note-' + id, maxlength: 4000,
@@ -3004,6 +3013,11 @@ window.UT_WAGON_IMAGE = "";
               d.time ? h('button.ut-btn.ut-btn-link.ut-clear-time', { type: 'button', disabled: d.saving, onclick: function () { d.time = ''; renderDialog(); focusIn(dialogHost, 'f-time'); } }, 'ללא שעה') : null,
               d.errs.time ? h('p.ut-error', d.errs.time) : null)),
           assigneePicker(d, assignees),
+          d.mode==='new' && d.personal && h('label.publish-choice',
+            h('input',{type:'checkbox',checked:!!d.publishGeneral,disabled:d.saving,
+              'data-fk':'publish-general',onchange:e=>{d.publishGeneral=e.target.checked;}}),
+            h('span',h('strong','פרסום גם במשימות כלליות'),
+              h('small','כל המחלקה תוכל לראות את פרטי המשימה, המקבלים, הסטטוס והערות הביצוע. השיוך האישי יישמר.'))),
           h('label.ut-field', 'שיוך למשמרת',
             h('select.ut-input', {disabled:d.saving, onchange:e => d.shift=e.target.value},
               h('option',{value:'morning',selected:d.shift==='morning'},'בוקר · 08:00–16:00'),
@@ -3181,7 +3195,7 @@ window.UT_WAGON_IMAGE = "";
       var title = d.title.trim(), desc = d.description.replace(/\s+$/, ''), key = d.key;
       if (d.mode === 'new') {
         d.saving = true; renderDialog();
-        api.createItem({ ...(plan?{reminderPlan:plan}:{}),topic:d.topic,highlights:d.highlights.trim(),creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:d.personal?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: firstTaskDate(d), time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
+        api.createItem({ ...(d.personal && d.publishGeneral?{publishGeneral:true}:{}),...(plan?{reminderPlan:plan}:{}),topic:d.topic,highlights:d.highlights.trim(),creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:d.personal?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: firstTaskDate(d), time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
           closeDialog();
           if(state.page==='hub'){
             hub.status='';hub.date='';hub.author='';hub.person='';hub.scope='';hub.topic='';
@@ -3701,6 +3715,44 @@ window.UT_WAGON_IMAGE = "";
       if (series.repeat === 'monthly') return start.slice(-2) === key.slice(-2);
       return series.repeat === 'daily' || new Date(key).getUTCDay() === new Date(start).getUTCDay();
     }
+    let sharingRequest;
+    function sharedCards(){
+      // The week strip and day view often load together. Only share an in-flight read.
+      if(sharingRequest)return sharingRequest;
+      sharingRequest=(async()=>{
+        const cards=[];
+        for(let start=0;;start+=500){
+          const batch=check(await sb.from('shared_task_cards').select('kind,source_id,card')
+            .order('kind').order('source_id').range(start,start+499));
+          cards.push(...batch);
+          if(batch.length<500)return cards;
+        }
+      })().finally(()=>{sharingRequest=null;});
+      return sharingRequest;
+    }
+    async function sharedForRange(first,last,includeOverdue){
+      const cards=await sharedCards();
+      const items=[];
+      const stored=new Set();
+      for(const {kind,source_id,card} of cards){
+        if(kind!=='tasks')continue;
+        stored.add(source_id);
+        if(card.status===DELETED || card.key>last)continue;
+        if(card.key<first && (!includeOverdue || card.status===S.DONE))continue;
+        items.push({...card,id:source_id,sharedReadOnly:true});
+      }
+      for(const {kind,source_id,card} of cards){
+        if(kind!=='series')continue;
+        const start=includeOverdue?card.fields.key:first;
+        for(let key=start;key<=last;key=D.addDays(key,1)){
+          const id=source_id+'/'+key;
+          if(matches(card,key) && !stored.has(id)){
+            items.push({...card.fields,id,key,repeat:card.repeat,status:S.PENDING,sharedReadOnly:true});
+          }
+        }
+      }
+      return items;
+    }
     function tasksForDate(key, older) {
       var q = sb.from('tasks').select('data,personal_for').neq('status', DELETED);
       q = older ? q.lt('key', key).neq('status', S.DONE) : q.eq('key', key);
@@ -3864,6 +3916,7 @@ window.UT_WAGON_IMAGE = "";
         }
         return result;
       },
+      sharedForRange,
       getDay: function (key) { return tasksForDate(key, false); },
       getOlderOpen: function (key) { return tasksForDate(key, true); },
       getItem: function (id) { return read(id).then(function (g) { return g.item; }); },
