@@ -821,6 +821,67 @@ label.ut-field{display:block}
 .task-sheet .col-reminders{white-space:normal;min-width:165px;max-width:235px}
 .task-sheet tbody .col-reminders button{width:100%;font-weight:500;color:#ffd8da;white-space:normal;padding:0}
 @media(max-width:390px){.task-times{padding:8px}.time-options label{font-size:13px}.custom-time{grid-template-columns:minmax(0,1fr) 38px}.custom-time input:first-child{grid-column:1/-1}}
+
+/* Dedicated task sheet */
+.ut-hub .sheet-launch,.sheet-back{display:flex;align-items:center;text-decoration:none;color:white;gap:10px}
+.ut-hub .sheet-launch{padding:18px 20px;background:linear-gradient(110deg,#861623,#c9192c);border:1px solid #ef4856;border-radius:16px;font-size:18px}
+.sheet-launch span{margin-inline-start:auto;font-size:14px}
+.sheet-launch .ut-icon{width:23px;height:23px}
+.sheet-launch:hover{filter:brightness(1.1)}
+.ut-app.hub-wide .ut-main{padding-bottom:env(safe-area-inset-bottom)}
+.ut-hub.sheet-page{margin:0;gap:12px;padding:14px 0;align-content:start}
+.sheet-page-head{border-bottom:1px solid #333941;padding-bottom:12px}
+.sheet-page-head h1{margin:0;margin-inline-end:auto;font-size:24px;line-height:1.25}
+.sheet-back{padding-inline-end:14px;border-inline-end:1px solid #3e424a;color:#ffc1c5;min-height:36px;gap:3px}
+.sheet-page .ut-btn{min-height:40px;font-size:15px;padding:7px 12px}
+.sheet-page .preview-switch{padding:5px 12px;font-size:14px}
+.sheet-layout{display:flex;background:#0b0d10;padding:3px;border:1px solid #363942;border-radius:12px}
+.sheet-layout button{border:none;cursor:pointer;padding:7px 14px;min-height:36px;background:none;color:#bfc5cc;font:inherit;font-size:14px;border-radius:9px}
+.sheet-layout button[aria-pressed=true]{color:white;background:#8c1c2a;box-shadow:inset 0 0 0 1px #b93040}
+.sheet-page .ut-hub-filters{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:10px}
+.sheet-page .ut-hub-filters .ut-input{height:43px;padding-block:6px;font-size:16px}
+.sheet-page .sheet-meta{margin:0}
+.sheet-page .task-sheet{max-height:calc(100svh - 32px)}
+.sheet-page .brief{touch-action:auto;scroll-padding-inline-start:0}
+.brief table{width:100%;table-layout:fixed}
+.brief thead th:first-child{width:25%}
+.brief thead th:nth-child(2){width:15%}
+.brief thead th:nth-child(3){width:14%}
+.brief tbody th{position:static;box-shadow:none}
+.brief :is(th,td){white-space:normal;overflow-wrap:anywhere;padding:12px 10px;border-inline-end:0}
+.brief th{padding:0}
+.brief th button{padding:10px;gap:4px}
+.brief tbody .brief-title{width:100%;text-align:start;line-height:1.5;padding:12px}
+.brief tbody .brief-title[aria-expanded=true]{color:#ffadb2}
+.brief-title .mobile-context{display:none}
+.brief-deadline small{display:block;font-size:13px}
+.sheet-page .hub-state{display:inline-block;color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,transparent);border-radius:12px;padding:4px 9px;line-height:1.4}
+.brief .brief-detail td{background:#111419;border:1px solid #3c414c;padding:16px}
+.brief-detail dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:0}
+.brief-detail dt{color:#a5adba;font-size:13px}
+.brief-detail dd{margin:2px 0 0;white-space:pre-wrap}
+.brief-detail .ut-hub-tags{margin-top:14px}
+@media(min-width:1150px){.sheet-page .ut-hub-filters{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:900px){
+ .brief thead th:nth-child(n+4),.brief .brief-extra{display:none}
+ .brief thead th:first-child{width:45%}
+ .brief thead th:nth-child(2){width:28%}
+ .brief thead th:nth-child(3){width:27%}
+ .brief-title .mobile-context{display:block;font-size:12px;font-weight:400;margin-top:4px}
+ .brief td,.brief tbody .brief-title,.brief thead button{padding:10px 6px;font-size:14px}
+ .brief .hub-state,.brief-deadline bdi,.brief-deadline small{font-size:12px}
+ .brief .hub-state{padding:4px 6px}
+ .brief-detail dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .sheet-page .ut-hub-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sheet-page-head h1{font-size:20px}
+ .sheet-page .sheet-add{width:100%}
+ .sheet-add button{flex:1}
+ .sheet-page .ut-btn,.sheet-layout button{font-size:14px;padding:7px 9px}
+ .sheet-page .ut-hub-tags,.sheet-tools{gap:5px}
+ .sheet-page .sheet-meta small{font-size:12px}
+}
 </style>
 <div id="app"></div>
 <script src="supabase.js"></script>
@@ -1038,6 +1099,8 @@ window.UT_WAGON_IMAGE = "";
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var ICONS = {
+    grid: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M15 4v16"/>',
+    filters: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
     dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/>',
     personal: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 11-5.7M14 18l2.5 2.5 5-6"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
@@ -1193,7 +1256,7 @@ window.UT_WAGON_IMAGE = "";
     host.appendChild(dialogHost);
     host.appendChild(toastHost);
 
-    const hub={preview:null,examples:[],topic:'',sort:'',direction:1,status:'',date:'',author:'',person:'',scope:'',rows:[],loading:true,error:'',version:0};
+    const hub={full:false,expanded:null,filtersOpen:null,preview:null,examples:[],topic:'',sort:'',direction:1,status:'',date:'',author:'',person:'',scope:'',rows:[],loading:true,error:'',version:0};
     const sharedTopics=new Set();
     async function refreshTopics(){
       try{
@@ -1418,14 +1481,14 @@ window.UT_WAGON_IMAGE = "";
       }
       function metric(label,key){
         return h('button.hub-metric.'+key,{type:'button','aria-pressed':String(hub.status===key),
-          onclick:()=>{hub.status=hub.status===key?'':key;render();}},
+          onclick:()=>{hub.status=key;root.location.hash='#table';}},
           h('i',{'aria-hidden':'true'}),h('span',label),h('b',String(totals[key])));
       }
       function taskTable(){
         const dateLabel=key=>key.split('-').reverse().join('.');
         const timestamp=ms=>ms?dateLabel(D.todayKey(tz,ms))+' · '+D.timeKey(ms,tz):'';
         const repeatLabels={daily:'יומית',weekly:'שבועית',monthly:'חודשית'};
-        const columns=[
+        const allColumns=[
           ['title','כותרת',t=>t.title],
           ['topic','נושא',t=>topicLabel(t.topic)],
           ['status','סטטוס',t=>late(t)?'באיחור':statusLabel(t)],
@@ -1450,6 +1513,13 @@ window.UT_WAGON_IMAGE = "";
           ['approvedAt','מועד אישור',t=>timestamp(t.approvedAt),t=>t.approvedAt],
           ['created','מועד יצירה',t=>timestamp(t.history?.[0]?.at),t=>t.history?.[0]?.at]
         ];
+        const compactColumns=[
+          ['title','משימה',t=>t.title],
+          ['date','יעד',t=>dateLabel(t.key),dueAt],
+          ['status','סטטוס',t=>late(t)?'באיחור':statusLabel(t)],
+          ...['topic','author','people'].map(key=>allColumns.find(([id])=>key===id))
+        ];
+        const columns=hub.full?allColumns:compactColumns;
         const sortIndex=columns.findIndex(([id])=>id===hub.sort);
         const selected=columns[sortIndex];
         const collator=new Intl.Collator('he',{numeric:true,sensitivity:'base'});
@@ -1478,6 +1548,28 @@ window.UT_WAGON_IMAGE = "";
               if(sheet)sheet.scrollTop=0;
             }},label,h('span',{'aria-hidden':'true'},active?(upward?'↑':'↓'):'↕')));
         }
+        function compactRow({task,cells},index){
+          const id=String(task.id ?? task.title);
+          const expanded=hub.expanded===id;
+          const time=task.time || (shiftOf(task)==='morning'?'16:00':'23:00');
+          const canEdit=!preview && task.status!==S.REVIEW && task.status!==S.DONE;
+          const summary=h('tr.'+category(task),
+            h('th',{scope:'row'},h('button.brief-title',{type:'button','data-fk':'brief-'+index,
+              'aria-expanded':String(expanded),onclick:()=>{hub.expanded=expanded?null:id;render();}},
+              h('span',cells[0]),h('small.mobile-context',[cells[3],cells[5]].filter(Boolean).join(' · ')))),
+            h('td.brief-deadline',h('bdi',cells[1]),h('small',time+(task.time?'':' · סוף משמרת'))),
+            h('td',h('span.hub-state',cells[2])),
+            cells.slice(3).map(value=>h('td.brief-extra',value || '—')));
+          if(!expanded)return summary;
+          return [summary,h('tr.brief-detail',h('td',{colspan:columns.length},
+            h('dl',allColumns.slice(1).map(([,label,get])=>{
+              const value=get(task);
+              return value!=null && value!=='' && h('div',h('dt',label),h('dd',value));
+            })),
+            !preview && h('div.ut-hub-tags',
+              h('button.ut-btn',{type:'button',onclick:()=>openHubItem(task)},'פתח את יום המשימה'),
+              canEdit && h('button.ut-btn',{type:'button',onclick:()=>openEdit(task.id,task)},UT.icon('bell'),'עריכת משימה ותזכורות'))))];
+        }
         function row({task,cells}){
           return h('tr.'+category(task),cells.map((value,index)=>{
             const id=columns[index][0];
@@ -1496,36 +1588,78 @@ window.UT_WAGON_IMAGE = "";
           }));
         }
         return [h('div.sheet-meta',h('small',rows.length+' משימות · '+(selected?'לפי '+selected[1]:'לפי מועד היעד')),
-          h('small','גלילה לצדדים לכל הפרטים')),
-          h('div.task-sheet',{tabindex:0,role:'region','aria-label':'טבלת משימות'},
-            h('table',{'aria-label':'מרכז המשימות'},h('thead',h('tr',columns.map(heading))),h('tbody',records.map(row))))];
+          h('small',hub.full?'גלילה לצדדים לכל הפרטים':'לחיצה על שם המשימה לפירוט')),
+          h(hub.full?'div.task-sheet':'div.task-sheet.brief',{tabindex:0,role:'region','aria-label':'טבלת משימות'},
+            h('table',{'aria-label':'מרכז המשימות'},h('thead',h('tr',columns.map(heading))),h('tbody',records.map(hub.full?row:compactRow))))];
       }
-      return h('section.ut-hub',
-        hub.examples.length>0 && h('div.ut-hub-bar.preview-switch',
-          h('strong',preview?'הדגמה פרטית · ללא התראות':'משימות פעילות'),
-          h('button.ut-btn',{type:'button',onclick:()=>{
-            hub.preview=!preview;
-            hub.topicDraft=null;hub.sort=hub.status=hub.date=hub.person=hub.author=hub.scope=hub.topic='';
-            loadHub();
-            render();
-          }},preview?'חזרה למשימות':'הצגת הדגמה')),
-        h('div.ut-hub-head',h('div.ut-hub-bar',h('h2',preview?'משימות לדוגמה':'מרכז משימות'),
-          !preview && h('div.ut-hub-tags',isAdmin() && h('button.ut-btn.ut-btn-primary',{type:'button',onclick:()=>openNew('all')},'+ כללית'),
-          h('button.ut-btn',{type:'button',onclick:()=>openNew('personal')},'+ אישית'))),
-          h('div.hub-overview',
-            h('div.hub-ring',{style:'--pct:'+percent+'%', 'aria-label':totals.done+' מתוך '+matching.length+' הושלמו'},
-              h('div',h('strong',{dir:'ltr'},matching.length?percent+'%':'—'),h('small','הושלמו'))),
-            h('div.ut-hub-metrics',metric('פתוחות בזמן','open'),metric('באיחור','late'),
-              metric('ממתינות לאישור','review'),metric('הושלמו','done')))),
-        h('div.ut-hub-filters',
+      const modeSwitch=hub.examples.length>0 && h('div.ut-hub-bar.preview-switch',
+        h('strong',preview?'הדגמה פרטית · ללא התראות':'משימות פעילות'),
+        h('button.ut-btn',{type:'button',onclick:()=>{
+          hub.preview=!preview;
+          resetFilters();
+        }},preview?'חזרה למשימות':'הצגת הדגמה'));
+      const actions=!preview && h('div.ut-hub-tags.sheet-add',
+        isAdmin() && h('button.ut-btn.ut-btn-primary',{type:'button',onclick:()=>openNew('all')},'+ כללית'),
+        h('button.ut-btn'+(isAdmin()?'':'.ut-btn-primary'),{type:'button',onclick:()=>openNew('personal')},'+ אישית'));
+      function resetFilters(){
+        hub.expanded=hub.topicDraft=null;
+        hub.sort=hub.topic=hub.status=hub.author=hub.person=hub.scope=hub.date='';
+        loadHub();
+        render();
+      }
+      const activeFilters=[hub.author,hub.person,hub.date,hub.topic,hub.status,hub.scope].filter(Boolean).length;
+      const count=hub.loading?'טוען…':hub.error?'':rows.length===1?'משימה אחת':rows.length+' משימות';
+      const retry=hub.error && h('button.ut-btn',{onclick:loadHub},hub.error+' · נסה שוב');
+      if(state.view!=='table'){
+        return h('section.ut-hub',modeSwitch,
+          h('div.ut-hub-head',h('div.ut-hub-bar',h('h2',preview?'משימות לדוגמה':'מרכז משימות'),actions),
+            h('div.hub-overview',
+              h('div.hub-ring',{style:'--pct:'+percent+'%', 'aria-label':totals.done+' מתוך '+matching.length+' הושלמו'},
+                h('div',h('strong',{dir:'ltr'},matching.length?percent+'%':'—'),h('small','הושלמו'))),
+              h('div.ut-hub-metrics',metric('פתוחות בזמן','open'),metric('באיחור','late'),
+                metric('ממתינות לאישור','review'),metric('הושלמו','done')))),
+          retry,
+          h('a.sheet-launch',{href:'#table'},UT.icon('grid'),h('strong','טבלת משימות'),h('span',count),UT.icon('next')),
+          activeFilters>0 && h('button.ut-btn.ut-btn-link',{type:'button',onclick:resetFilters},'ניקוי סינון ('+activeFilters+')'));
+      }
+      function choice(label,key,choices){
+        const select=h('select.ut-input',{onchange:e=>{hub[key]=e.target.value;render();}},
+          choices.map(([value,text])=>h('option',{value},text)));
+        select.value=hub[key];
+        return h('label',label,select);
+      }
+      const filtersOpen=hub.filtersOpen ?? !root.matchMedia?.('(max-width: 760px)').matches;
+      function layout(full,label){
+        return h('button',{type:'button','aria-pressed':String(hub.full===full),onclick:()=>{
+          if(hub.full===full)return;
+          hub.full=full;
+          hub.expanded=null;
+          if(!full && !['title','date','status','topic','author','people'].includes(hub.sort))hub.sort='';
+          render();
+          const sheet=main.querySelector('.task-sheet');
+          if(sheet)sheet.scrollLeft=0;
+        }},label);
+      }
+      return h('section.ut-hub.sheet-page',
+        h('div.ut-hub-bar.sheet-page-head',
+          h('a.sheet-back',{href:'#hub'},UT.icon('prev'),'מרכז'),
+          h('h1','טבלת משימות'),actions),
+        modeSwitch,
+        h('div.ut-hub-bar.sheet-tools',
+          h('div.ut-hub-tags',
+            h('button.ut-btn',{type:'button','aria-expanded':String(filtersOpen),onclick:()=>{
+              hub.filtersOpen=!filtersOpen;render();
+            }},UT.icon('filters'),'סינון'+(activeFilters?' ('+activeFilters+')':'')),
+            activeFilters>0 && h('button.ut-btn.ut-btn-link',{type:'button',onclick:resetFilters},'ניקוי')),
+          h('div.sheet-layout',{role:'group','aria-label':'תצוגת עמודות'},layout(false,'תמצית'),layout(true,'כל העמודות'))),
+        filtersOpen && h('div.ut-hub-filters',
           h('label','תאריך יעד',h('input.ut-input',{type:'date',value:hub.date,onchange:e=>{hub.date=e.target.value;loadHub();render();}})),
           filter('נותן המשימה','author',managers),filter('מקבלי המשימה','person',recipients),
-          topicField(hub,true)),
-        h('div.ut-hub-bar',h('div.ut-hub-tags',[['','הכול'],['all','כלליות'],['personal','אישיות']].map(([key,label])=>
-          h('button.ut-btn'+(key===hub.scope?'.ut-btn-primary':''),{type:'button','aria-pressed':String(key===hub.scope),onclick:()=>{hub.scope=key;render();}},label))),
-          h('button.ut-btn.ut-btn-link',{type:'button',onclick:()=>{hub.topicDraft=null;hub.sort=hub.topic=hub.status=hub.author=hub.person=hub.scope=hub.date='';loadHub();render();}},'ניקוי סינון')),
-        hub.error?h('button.ut-btn',{onclick:loadHub},hub.error+' · נסה שוב'):hub.loading?h('p.ut-state','טוען משימות…'):
-        rows.length?taskTable():h('p.ut-state','אין משימות להצגה בסינון הזה.'));
+          topicField(hub,true),
+          choice('סוג משימה','scope',[['','הכול'],['all','כלליות'],['personal','אישיות']]),
+          choice('סטטוס','status',[['','הכול'],['open','פתוחות בזמן'],['late','באיחור'],['review','ממתינות לאישור'],['done','הושלמו']])),
+        retry || (hub.loading?h('p.ut-state','טוען משימות…'):
+          rows.length?taskTable():h('p.ut-state',activeFilters?'אין משימות להצגה בסינון הזה.':'אין משימות להצגה.')));
     }
     const week={first:'',items:[],version:0};
     const command={rows:[],loading:true,error:'',version:0,selection:'late',person:''};
@@ -1650,12 +1784,15 @@ window.UT_WAGON_IMAGE = "";
       var h = root.location.hash;
       if (h === '#command' && isAdmin()) return 'command';
       if (h === '#users' && isAdmin()) return 'users';
-      if (h === '#hub') return 'hub';
+      if (h === '#hub' || h === '#table') return 'hub';
       if (h === '#roster') return 'roster';
       return h === '#alerts' ? 'alerts' : 'tasks';
     }
     /* בעמוד המשימות יש שתי תצוגות: כל המשימות, או המשימות האישיות שלי */
-    function viewFromLocation() { return root.location.hash === '#personal' ? 'personal' : 'all'; }
+    function viewFromLocation() {
+      if(root.location.hash==='#table')return 'table';
+      return root.location.hash==='#personal'?'personal':'all';
+    }
     function onPageChange() {
       var page = pageFromLocation(), view = viewFromLocation();
       if (page === state.page && view === state.view) return;
@@ -1880,13 +2017,14 @@ window.UT_WAGON_IMAGE = "";
       const previousLeft=previousSheet?.scrollLeft, previousTop=previousSheet?.scrollTop;
       var alertsPage = state.page === 'alerts';
       host.classList.toggle('ut-alerts', alertsPage);
-      host.classList.toggle('hub-wide',state.page==='hub');
+      const tablePage=state.page==='hub' && state.view==='table';
+      host.classList.toggle('hub-wide',tablePage);
       main.textContent = '';
-      var parts = [header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page==='command' ? [commanderBoard()] : state.page === 'hub' ? [taskHub()] : state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [greeting(),shiftClock(), banners(), dayNav(), calendarStrip(), summary(), body()]);
+      var parts = [!tablePage && header(),store.syncWarning && h('p.ut-notice.ut-notice-warn',{role:'status'},store.syncWarning)].concat(state.page==='command' ? [commanderBoard()] : state.page === 'hub' ? [taskHub()] : state.page === 'roster' ? [rosterBoard()] : state.page === 'users' ? [usersBoard()] : alertsPage ? [alertsBody()] : [greeting(),shiftClock(), banners(), dayNav(), calendarStrip(), summary(), body()]);
       parts.forEach(function (p) { if (p) main.appendChild(p); });
       restoreFocus(main, f);
       const sheet=main.querySelector('.task-sheet');
-      if(sheet)enableSheetScroll(sheet);
+      if(sheet && hub.full)enableSheetScroll(sheet);
       if(previousSheet && sheet){
         sheet.scrollLeft=previousLeft;
         sheet.scrollTop=previousTop;
