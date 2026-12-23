@@ -802,6 +802,23 @@ body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);ba
 label.ut-field{display:block}
 .ut-hub .task-sheet tr.late{color:#e4e8ef}
 .task-sheet tbody .col-highlights{color:#ffced1}
+
+.task-times{display:grid;gap:10px;min-width:0;margin:12px 0 18px;padding:14px;border:1px solid #464953;border-radius:16px;background:#15181e}
+.task-times legend{font-weight:700;padding:0 8px}
+.task-times small{color:#bec6d1;line-height:1.55}
+.time-options,.custom-time{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.time-options label{display:flex;gap:6px;align-items:center;min-height:44px;font-size:14px;background:#232831;border:1px solid #353b45;border-radius:11px;padding:7px;cursor:pointer}
+.time-options label:has(:checked){border-color:#a73745;background:#401d25;color:white}
+.time-options input{accent-color:#d72536;width:17px;height:17px;flex-shrink:0;margin:0}
+.custom-time{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 40px;align-items:center;gap:5px}
+.custom-time .ut-input{min-width:0;width:100%;padding-inline:3px}
+.custom-time .ut-btn{padding:0;font-size:22px}
+.sheet-title{width:clamp(132px,37vw,240px);display:flex;align-items:center}
+.task-sheet tbody .sheet-title button{min-width:0;width:auto;flex:1;padding-inline:6px}
+.task-sheet tbody .sheet-title .sheet-bell{flex:0 0 38px;color:#ff959c;text-align:center}
+.task-sheet .col-reminders{white-space:normal;min-width:165px;max-width:235px}
+.task-sheet tbody .col-reminders button{width:100%;font-weight:500;color:#ffd8da;white-space:normal;padding:0}
+@media(max-width:390px){.task-times{padding:8px}.time-options label{font-size:13px}.custom-time{grid-template-columns:minmax(0,1fr) 38px}.custom-time input:first-child{grid-column:1/-1}}
 </style>
 <div id="app"></div>
 <script src="supabase.js"></script>
@@ -1088,9 +1105,16 @@ window.UT_WAGON_IMAGE = "";
     if(typeof id==='string' && id.startsWith('custom:'))return id.slice(7);
     return defaultTopics[Number(id)-1] || 'ללא נושא';
   }
-  var historyLabels = {topic:'נושא',highlights:'דגשים',commanderName:'מפקד מאשר',commanderId:'מזהה המפקד',shift:'משמרת',risk:'סיבה לסיכון',title:'כותרת',description:'תיאור',key:'תאריך',time:'שעה',status:'סטטוס',notes:'הערה',doneBy:'בוצע על ידי',doneAt:'מועד הביצוע',wagon:'קרון',assignees:'מיועד'};
+  function planLabel(plan){
+    if(!plan)return 'ברירת מחדל';
+    const labels={60:'שעה לפני',30:'חצי שעה לפני',10:'10 דקות לפני',0:'במועד המשימה'};
+    return [...plan.minutes.map(n=>labels[n]),...plan.custom.map(c=>
+      (c.days===0?'ביום היעד':c.days===1?'יום לפני':c.days+' ימים לפני')+' ב־'+c.time)].join(' · ') || 'ללא תזכורות';
+  }
+  var historyLabels = {reminderPlan:'תזכורות',topic:'נושא',highlights:'דגשים',commanderName:'מפקד מאשר',commanderId:'מזהה המפקד',shift:'משמרת',risk:'סיבה לסיכון',title:'כותרת',description:'תיאור',key:'תאריך',time:'שעה',status:'סטטוס',notes:'הערה',doneBy:'בוצע על ידי',doneAt:'מועד הביצוע',wagon:'קרון',assignees:'מיועד'};
   function displayValue(field, value) {
     if (value == null || value === '') return 'ללא ערך';
+    if (field === 'reminderPlan') return planLabel(value);
     if (field === 'topic') return topicLabel(value);
     if (field === 'shift') return value === 'morning' ? 'בוקר' : 'ערב';
     if (field === 'doneAt') return new Date(value).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem'});
@@ -1405,6 +1429,7 @@ window.UT_WAGON_IMAGE = "";
           ['status','סטטוס',t=>late(t)?'באיחור':statusLabel(t)],
           ['date','תאריך יעד',t=>dateLabel(t.key),t=>t.key],
           ['time','שעת יעד',t=>t.time || (shiftOf(t)==='morning'?'16:00':'23:00')+' · סוף משמרת'],
+          ['reminders','תזכורות',t=>preview?'הדגמה שקטה':t.reminderPlan?planLabel(t.reminderPlan):t.time?'חצי שעה, 10 דקות ובמועד':'ללא תזכורות'],
           ['shift','משמרת',t=>shiftOf(t)==='morning'?'בוקר':'ערב'],
           ['scope','סוג משימה',t=>t.personalFor?'אישית':'כללית'],
           ['author','נותן המשימה',author],
@@ -1455,7 +1480,15 @@ window.UT_WAGON_IMAGE = "";
           return h('tr.'+category(task),cells.map((value,index)=>{
             const id=columns[index][0];
             if(id==='title' && preview)return h('th',{scope:'row'},h('span.preview-title',value));
-            if(id==='title')return h('th',{scope:'row'},h('button',{type:'button',onclick:()=>openHubItem(task)},value));
+            if(id==='title')return h('th',{scope:'row'},
+              h('div.sheet-title',h('button',{type:'button',onclick:()=>openHubItem(task)},value),
+                task.status!==S.REVIEW && task.status!==S.DONE && h('button.sheet-bell',{
+                  type:'button','aria-label':'תזכורות עבור '+task.title,
+                  onclick:()=>openEdit(task.id,task)},UT.icon('bell'))));
+            if(id==='reminders' && !preview && task.status!==S.REVIEW && task.status!==S.DONE){
+              return h('td.col-reminders',h('button',{type:'button','data-fk':'schedule-'+task.id,
+                'aria-label':'עריכת תזכורות למשימה '+task.title,onclick:()=>openEdit(task.id,task)},UT.icon('bell'),' ',value,' · עריכה'));
+            }
             if(id==='status')return h('td',h('span.hub-state',value));
             return h('td.col-'+id,value==null || value===''?'—':value);
           }));
@@ -2621,12 +2654,72 @@ window.UT_WAGON_IMAGE = "";
           onchange:e => { d.repeat = e.target.checked ? 'weekly' : ''; renderDialog(); focusIn(dialogHost,'repeat'); }}), ' חזרה שבועית'),
         d.repeat && h('label.ut-field','יום בשבוע',h('select.ut-input',{disabled:d.saving,onchange:e => d.weekday=Number(e.target.value)},
           days.map((name,i) => h('option',{value:i,selected:i===d.weekday},'יום ' + name)))),
-        d.repeat && h('p.ut-sub','החזרה תתחיל ביום שנבחר, החל מהתאריך שהזנת. התזכורות יופיעו 30 ו־10 דקות לפני השעה שנקבעה.'));
+        d.repeat && h('p.ut-sub','החזרה תתחיל ביום שנבחר, החל מהתאריך שהזנת.'+(d.schedule?'':' התזכורות יופיעו 30 ו־10 דקות לפני השעה שנקבעה.')));
+    }
+    function firstTaskDate(d){
+      if(!d.repeat || !D.isValidKey(d.key))return d.key;
+      return D.addDays(d.key,(d.weekday-new Date(d.key).getUTCDay()+7)%7);
+    }
+    function reminderDraft(item){
+      const plan=item.reminderPlan;
+      return {
+        minutes:plan ? [...plan.minutes] : (item.time?[30,10,0]:[]),
+        dates:(plan?.custom || []).map(c=>({date:D.addDays(item.key,-c.days),time:c.time}))
+      };
+    }
+    function reminderFields(d){
+      const draft=d.schedule;
+      if(!draft)return null;
+      const choices=[[60,'שעה לפני'],[30,'חצי שעה לפני'],[10,'10 דקות לפני'],[0,'במועד המשימה']];
+      const key=firstTaskDate(d);
+      return h('fieldset.task-times',{disabled:d.saving},
+        h('legend','תזכורות למשימה'),
+        h('div.time-options',choices.map(([minutes,label])=>
+          h('label',h('input',{type:'checkbox',checked:draft.minutes.includes(minutes),
+            onchange:e=>{
+              draft.minutes=draft.minutes.filter(n=>n!==minutes);
+              if(e.target.checked)draft.minutes.push(minutes);
+            }}),label))),
+        h('small','התזכורות המסומנות יישלחו ביום היעד בלבד. ללא שעה, המועד הוא סוף המשמרת.'),
+        draft.dates.map((entry,i)=>h('div.custom-time',
+          h('input.ut-input',{type:'date',value:entry.date,'aria-label':'תאריך תזכורת '+(i+1),
+            'data-fk':'rem-date-'+i,oninput:e=>entry.date=e.target.value}),
+          h('input.ut-input',{type:'time',value:entry.time,'aria-label':'שעת תזכורת '+(i+1),
+            'data-fk':'rem-time-'+i,oninput:e=>entry.time=e.target.value}),
+          h('button.ut-btn',{type:'button','aria-label':'הסרת תזכורת '+(i+1),onclick:()=>{
+            draft.dates.splice(i,1);renderDialog();
+          }},'×'))),
+        h('button.ut-btn.ut-btn-link',{type:'button',onclick:()=>{
+          draft.dates.push({date:key,time:''});
+          renderDialog();focusIn(dialogHost,'rem-time-'+(draft.dates.length-1));
+        }},'+ תזכורת בתאריך ושעה לבחירה'),
+        d.repeat && h('small','בחרו תאריך ביחס למופע הראשון. בכל שבוע התזכורת תחזור באותו מספר ימים לפני המשימה ובאותה שעה.'),
+        d.errs.schedule && h('p.ut-error',{role:'alert'},d.errs.schedule));
+    }
+    function buildPlan(d){
+      const key=firstTaskDate(d);
+      const at=D.localToMs(key,d.time || (d.shift==='morning'?'16:00':'23:00'),tz);
+      const minutes=[...new Set(d.schedule.minutes)].sort((a,b)=>b-a);
+      const custom=[];
+      const seen=new Set(minutes.map(n=>at-n*60000));
+      for(const entry of d.schedule.dates){
+        if(!D.isValidKey(entry.date) || !D.isValidTime(entry.time))return 'יש למלא תאריך ושעה לכל תזכורת.';
+        const ms=D.localToMs(entry.date,entry.time,tz);
+        if(!Number.isFinite(ms) || D.timeKey(ms,tz)!==entry.time)return 'שעת התזכורת אינה תקינה בתאריך שנבחר.';
+        if(ms>at)return 'יש לבחור תזכורת עד מועד המשימה.';
+        if(seen.has(ms))return 'המועד הזה כבר נבחר. יש להסיר את הכפילות.';
+        const days=(Date.parse(key)-Date.parse(entry.date))/86400000;
+        if(ms<=nowFn() && !d.base?.reminderPlan?.custom?.some(c=>c.days===days && c.time===entry.time && d.base.key===key))
+          return 'בחרו מועד עתידי לתזכורת המותאמת.';
+        seen.add(ms);
+        custom.push({days,time:entry.time});
+      }
+      return {minutes,custom};
     }
     function openNew(scope) {
       const personal = state.page==='hub' ? scope==='personal' : state.view==='personal';
       const key = state.page==='hub' ? hub.date || D.todayKey(tz,nowFn()) : state.dayKey;
-      openDialog({ mode: 'new', personal, highlights:'', topic:state.page==='hub' && hub.topic!=='none'?hub.topic:'', assigneeIds:personal && !isAdmin()?[me.id]:[], weekday:new Date(key).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key, time: '', wagon: null, assignees: personal && !isAdmin() ? myName() : '', returnFk: 'new' });
+      openDialog({ mode: 'new', personal, schedule:state.page==='hub'?{minutes:[60,30],dates:[]}:null, highlights:'', topic:state.page==='hub' && hub.topic!=='none'?hub.topic:'', assigneeIds:personal && !isAdmin()?[me.id]:[], weekday:new Date(key).getUTCDay(), shift:shiftInfo(nowFn()).period === 'evening' ? 'evening' : 'morning', title: '', description: '', key, time: '', wagon: null, assignees: personal && !isAdmin() ? myName() : '', returnFk: 'new' });
     }
     function openDone(id, editing) {
       var item = findItem(id);
@@ -2639,12 +2732,12 @@ window.UT_WAGON_IMAGE = "";
         returnFk: editing ? 'menu-btn-' + id : 'done-' + id
       });
     }
-    function openEdit(id) {
-      var item = findItem(id);
+    function openEdit(id,hubItem) {
+      var item = hubItem || findItem(id);
       if (!item) return;
       openDialog({
-        mode: 'editor', id: id, base: item, assigneeIds:item.assigneeIds || (item.personalFor?[item.personalFor]:null), shift: shiftOf(item), title: item.title, description: item.description || '', topic:item.topic || '', highlights:item.highlights || '',
-        key: item.key || state.dayKey, time: item.time || '', wagon: item.wagon || null, assignees: item.assignees || '', returnFk: 'edit-' + id
+        mode: 'editor', id: id, base: item, schedule:hubItem || item.reminderPlan ? reminderDraft(item) : null, assigneeIds:item.assigneeIds || (item.personalFor?[item.personalFor]:null), shift: shiftOf(item), title: item.title, description: item.description || '', topic:item.topic || '', highlights:item.highlights || '',
+        key: item.key || state.dayKey, time: item.time || '', wagon: item.wagon || null, assignees: item.assignees || '', returnFk: (hubItem?'schedule-':'edit-') + id
       });
     }
     function openDialog(d) {
@@ -2776,6 +2869,7 @@ window.UT_WAGON_IMAGE = "";
               h('option',{value:'morning',selected:d.shift==='morning'},'בוקר · 08:00–16:00'),
               h('option',{value:'evening',selected:d.shift==='evening'},'ערב · 16:00–23:00'))),
           d.mode === 'new' ? recurrenceFields(d) : d.base.repeat && h('p.ut-sub', 'השינויים יחולו על המועד הזה בלבד.'),
+          reminderFields(d),
           wagonPicker(d),
           h('div.ut-row.ut-dialog-actions',
             h('button.ut-btn.ut-btn-primary', { type: 'submit', disabled: d.saving, 'data-fk': 'f-save' }, d.saving ? 'שומר…' : 'שמור'),
@@ -2936,11 +3030,18 @@ window.UT_WAGON_IMAGE = "";
         focusIn(dialogHost, d.errs.title ? 'f-title' : d.errs.key ? 'f-date' : 'f-time');
         return;
       }
+      const plan=d.schedule?buildPlan(d):null;
+      if(typeof plan==='string'){
+        d.errs.schedule=plan;
+        renderDialog();
+        dialogHost.querySelector('.task-times')?.scrollIntoView({block:'nearest'});
+        return;
+      }
       if (d.mode === 'new') options.changeActor(d.actor);
       var title = d.title.trim(), desc = d.description.replace(/\s+$/, ''), key = d.key;
       if (d.mode === 'new') {
         d.saving = true; renderDialog();
-        api.createItem({ topic:d.topic,highlights:d.highlights.trim(),creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:d.personal?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: d.repeat ? D.addDays(key,(d.weekday - new Date(key).getUTCDay() + 7) % 7) : key, time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
+        api.createItem({ ...(plan?{reminderPlan:plan}:{}),topic:d.topic,highlights:d.highlights.trim(),creatorId:me.id,commanderOwned:isAdmin(),assigneeIds:d.personal?d.assigneeIds:[],shift: d.shift, title: title, description: desc, key: firstTaskDate(d), time: d.time || '', wagon: d.wagon, assignees: d.assignees.trim() }, d.repeat, d.until).then(function (created) {
           closeDialog();
           if(state.page==='hub'){
             hub.status='';hub.date='';hub.author='';hub.person='';hub.scope='';hub.topic='';
@@ -2961,6 +3062,11 @@ window.UT_WAGON_IMAGE = "";
         return;
       }
       var base = d.base, changes = {};
+      if(plan){
+        const previous=reminderDraft(base);
+        if(JSON.stringify(plan.minutes)!==JSON.stringify(previous.minutes) ||
+            JSON.stringify(plan.custom)!==JSON.stringify(base.reminderPlan?.custom || []))changes.reminderPlan=plan;
+      }
       if (d.shift !== shiftOf(base)) changes.shift = d.shift;
       if (title !== base.title) changes.title = title;
       if (desc !== (base.description || '')) changes.description = desc;
@@ -3019,20 +3125,26 @@ window.UT_WAGON_IMAGE = "";
 
     var watchRequest = 0;
     function refreshWatch() {
-      const request = ++watchRequest;
-      var today = D.todayKey(tz, nowFn());
-      return Promise.all([api.getDay(today), api.getDay(D.addDays(today, 1))]).then(function (r) {
-        if (request !== watchRequest) return;
-        state.watch = r[0].concat(r[1]).filter(function (t) {
-          return t.status !== S.REVIEW && t.status !== S.DONE && t.key && D.isValidTime(t.time);
-        }).map(function (t) {
-          return { personal:!!t.personalFor, id: t.id, key: t.key, time: t.time, title: t.title, at: D.localToMs(t.key, t.time, tz) };
+      const request=++watchRequest;
+      const today=D.todayKey(tz,nowFn());
+      return api.watchTasks(today).then(items=>{
+        if(request!==watchRequest)return;
+        state.watch=items.filter(t=>t.status!==S.REVIEW && t.status!==S.DONE &&
+          t.key && (t.reminderPlan || D.isValidTime(t.time))).map(t=>{
+          const at=dueAt(t);
+          const time=t.time || (shiftOf(t)==='morning'?'16:00':'23:00');
+          const times=t.reminderPlan ? [
+            ...t.reminderPlan.minutes.map(n=>at-n*60000).filter(ms=>D.todayKey(tz,ms)===t.key),
+            ...t.reminderPlan.custom.map(c=>D.localToMs(D.addDays(t.key,-c.days),c.time,tz))
+          ].filter(ms=>ms<=at).sort((a,b)=>b-a) : null;
+          return {personal:!!t.personalFor,id:t.id,key:t.key,time,title:t.title,at,times};
         });
-      }, function () { /* שקט: ננסה שוב בסבב הבא */ });
+      },()=>{ /* Retry on the next watch update. */ });
     }
-
     function countdownText(at, now) {
       var mins = Math.ceil((at - now) / 60000);
+      if(mins<=0)return 'עכשיו';
+      if(mins>=1440)return D.formatShort(D.todayKey(tz,at))+' · '+D.timeKey(at,tz);
       return mins <= 1 ? 'בעוד דקה' : 'בעוד ' + mins + ' דקות';
     }
 
@@ -3050,22 +3162,31 @@ window.UT_WAGON_IMAGE = "";
       var page = state.page, alertsPage = page === 'alerts';
       var schedule = alertsPage ? state.alerts : state.watch.filter(t=>state.view==='personal' ? t.personal : !t.personal);
       var active = state.reminders[page].filter(function (r) {
-        return schedule.some(function (item) { return item.id === r.id && item.at === r.at && item.at > now; });
+        return schedule.some(function (item) { return item.id===r.id && item.at===r.at && (item.times ?
+            item.times.includes(r.trigger) && now<Math.max(item.at,r.trigger+60000) : item.at>now); });
       });
       var removed = active.length !== state.reminders[page].length;
       schedule.forEach(function (item) {
         var mins = (item.at - now) / 60000;
-        if (mins <= 0 || mins > 30) return;
-        var kind = mins <= 10 ? '10' : '30';
         var base = (alertsPage ? 'alert:' : '') + item.id + '|' + item.key + '|' + item.time + '|';
         if (!alertsPage && item.id < 0) base = options.demoSession + '|' + base;
-        if (fired[base + kind]) return;
-        fired[base + '30'] = now;
-        if (kind === '10') fired[base + '10'] = now;
+        let kind,trigger;
+        if(item.times){
+          trigger=item.times.find(ms=>ms<=now && now-ms<300000 && now<Math.max(item.at,ms+60000));
+          if(!trigger || fired[base+trigger])return;
+          kind=mins<=10?'10':'30';
+          fired[base+trigger]=now;
+        }else{
+          if(mins<=0 || mins>30)return;
+          kind=mins<=10?'10':'30';
+          if(fired[base+kind])return;
+          fired[base+'30']=now;
+          if(kind==='10')fired[base+'10']=now;
+        }
         active = active.filter(function (r) { return r.id !== item.id; });
         var reminder = {
           id: item.id, key: item.key, time: item.time, title: item.title,
-          at: item.at, kind: kind, scope: item.scope
+          at: item.at, kind: kind, trigger:trigger, scope: item.scope
         };
         active.push(reminder);
         fresh.push(reminder);
@@ -3522,6 +3643,29 @@ window.UT_WAGON_IMAGE = "";
       approvals: async function (id) {
         const res=await sb.from('tasks').select('data').eq('status',S.REVIEW).eq('data->>commanderId',id).order('updated_at').order('id');
         return check(res).map(r=>r.data);
+      },
+      watchTasks: async function(today){
+        const tomorrow=D.addDays(today,1);
+        const [series,overrides]=await Promise.all([seriesList(),overrideIds()]);
+        const items=[];
+        for(let start=0;;start+=500){
+          const page=check(await sb.from('tasks').select('data,personal_for').gte('key',today)
+            .neq('status',DELETED).neq('status',S.DONE).neq('status',S.REVIEW)
+            .order('id').range(start,start+499));
+          for(const row of page){
+            if(row.data.key<=tomorrow || row.data.reminderPlan?.custom?.length)
+              items.push({...row.data,personalFor:row.personal_for});
+          }
+          if(page.length<500)break;
+        }
+        for(const group of series){
+          const keys=new Set([today,tomorrow]);
+          for(const c of group.fields.reminderPlan?.custom || [])keys.add(D.addDays(today,c.days));
+          for(const key of keys){
+            if(matches(group,key) && !overrides.has(group.id+'/'+key))items.push(occurrence(group,key));
+          }
+        }
+        return items;
       },
       getWeek: async function(first){
         const last=D.addDays(first,6);
